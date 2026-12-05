@@ -4,7 +4,7 @@
   // 内容基准 156×140；窗口基准 204×196（四周留白给倾斜与发光扩散，避免外框被窗口切掉）
   var BASE = { width: 156, height: 140 };
   var WIN_BASE = { width: 204, height: 196 };
-  var VERSION = '0.13.1';
+  var VERSION = '0.13.2';
 
   var wrap = document.getElementById('wrap');
   var root = document.getElementById('fairy');
@@ -51,6 +51,10 @@
   var dragPoll = null;
   var posSamples = [];
   var dragPath = 0;
+  var lockAnchor = null;
+  var lockPinTimer = null;
+  var lockPinBusy = false;
+  var lockMoves = 0;
   var HIDE_DELAY = 15000;
   var LOW_POWER_DELAY = 30000;
   var clickCount = 0;
@@ -193,9 +197,9 @@
 
   // 派蒙动画资源：休眠用闭眼帧，关闭披风摆动用静止帧
   function paimonArtSrc() {
-    if (root.classList.contains('is-sleeping')) return './paimon-sleep.svg?v=0.13.1';
-    if (state.cape && state.cape.enabled === false) return './paimon-still.svg?v=0.13.1';
-    return './paimon-anim.svg?v=0.13.1';
+    if (root.classList.contains('is-sleeping')) return './paimon-sleep.svg?v=0.13.2';
+    if (state.cape && state.cape.enabled === false) return './paimon-still.svg?v=0.13.2';
+    return './paimon-anim.svg?v=0.13.2';
   }
 
   function applyPaimonArt() {
@@ -241,12 +245,24 @@
     );
     syncDragRegion();
 
+    if (positionLocked()) {
+      if (lockAnchor === null) {
+        captureLockAnchor();
+        // 启动时窗口可能还没完成定位，稍后再采一次
+        setTimeout(captureLockAnchor, 600);
+      }
+    } else {
+      stopLockPin();
+      lockAnchor = null;
+      lockMoves = 0;
+    }
+
     if (next.behavior && next.behavior.edgeHide === false) {
       clearHide();
     } else {
       syncIdlePose();
     }
-    post({ type: 'pet.settings', v: VERSION, fling: state.behavior ? state.behavior.fling : null });
+    post({ type: 'pet.settings', v: VERSION, fling: state.behavior ? state.behavior.fling : null, lockPos: state.behavior ? state.behavior.lockPos === true : null });
   }
 
   function doBlink(durationMs) {
@@ -511,6 +527,47 @@
       });
   }
 
+  function positionLocked() {
+    return !!(state.behavior && state.behavior.lockPos === true);
+  }
+
+  function captureLockAnchor() {
+    if (!positionLocked()) return;
+    selfPos().then(function (sp) {
+      if (sp !== null && positionLocked()) lockAnchor = sp;
+    });
+  }
+
+  function pinToAnchor() {
+    if (!positionLocked() || lockAnchor === null || lockPinBusy) return;
+    if (overlayApi === null || typeof overlayApi.moveBy !== 'function') return;
+    lockPinBusy = true;
+    selfPos().then(function (sp) {
+      lockPinBusy = false;
+      if (!positionLocked() || lockAnchor === null || sp === null) return;
+      var dx = lockAnchor.x - sp.x;
+      var dy = lockAnchor.y - sp.y;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      lockMoves += 1;
+      try {
+        var moving = overlayApi.moveBy(dx, dy);
+        if (moving && typeof moving.catch === 'function') moving.catch(function () {});
+      } catch (error) {}
+    });
+  }
+
+  function startLockPin() {
+    if (lockPinTimer !== null) return;
+    lockPinTimer = setInterval(pinToAnchor, 40);
+  }
+
+  function stopLockPin() {
+    if (lockPinTimer !== null) {
+      clearInterval(lockPinTimer);
+      lockPinTimer = null;
+    }
+  }
+
   function pushSample(point) {
     if (point === null) return;
     var last = posSamples.length > 0 ? posSamples[posSamples.length - 1] : null;
@@ -585,6 +642,19 @@
   }
 
   function endDrag(message) {
+    if (positionLocked()) {
+      stopDragPoll();
+      stopLockPin();
+      lockPinBusy = false;
+      posSamples = [];
+      dragPath = 0;
+      pinToAnchor();
+      setTimeout(pinToAnchor, 150);
+      setTimeout(pinToAnchor, 400);
+      post({ type: 'pet.diag', diag: { phase: 'lockEnd', moves: lockMoves, anchor: lockAnchor } });
+      lockMoves = 0;
+      return;
+    }
     stopDragPoll();
     var samples = posSamples;
     var path = dragPath;
@@ -700,13 +770,7 @@
 
   function syncDragRegion() {
     if (overlayApi === null || typeof overlayApi.setDragRegion !== 'function') return;
-    // 锁定位置：清空拖拽区域，宿主不再接管拖动（点击仍有效）
-    if (state.behavior && state.behavior.lockPos === true) {
-      try {
-        overlayApi.setDragRegion({ left: 0, top: 0, width: 0, height: 0 });
-      } catch (error) {}
-      return;
-    }
+    // 锁定位置不能缩小拖拽区域，否则宿主会连点击/长按一起收掉；锁定靠拖动时钉回原位实现
     var box = art.getBoundingClientRect();
     var maxW = document.documentElement.clientWidth || 0;
     var maxH = document.documentElement.clientHeight || 0;
@@ -963,6 +1027,10 @@
         });
         break;
       case 'snap':
+        if (positionLocked()) {
+          pinToAnchor();
+          break;
+        }
         root.dataset.edge = message.edge;
         syncScale();
         syncDragRegion();
@@ -970,6 +1038,17 @@
         syncIdlePose();
         break;
       case 'dragStart':
+        if (positionLocked()) {
+          stopFling();
+          stopDragPoll();
+          posSamples = [];
+          dragPath = 0;
+          lockMoves = 0;
+          if (lockAnchor === null) captureLockAnchor();
+          startLockPin();
+          post({ type: 'pet.wake' });
+          break;
+        }
         stopFling();
         stopDragPoll();
         posSamples = [];
@@ -1032,6 +1111,10 @@
           localStorage.removeItem(POS_KEY);
         } catch (error) {}
         initPosition();
+        if (positionLocked()) {
+          lockAnchor = null;
+          setTimeout(captureLockAnchor, 350);
+        }
         break;
       case 'sleep':
         var sleepOn = message.sleeping === true;

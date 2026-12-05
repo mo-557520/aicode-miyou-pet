@@ -1,13 +1,9 @@
 (function () {
   'use strict';
 
-  var PALETTES = [
-    { id: 'gem', name: '宝石蓝', colors: ['#2b46c8', '#3481cd'] },
-    { id: 'sakura', name: '樱粉', colors: ['#cf6b93', '#e081a6'] },
-    { id: 'celadon', name: '青瓷', colors: ['#6fa495', '#7fb3a4'] },
-    { id: 'amber', name: '琥珀金', colors: ['#d99b22', '#e6ac3c'] },
-    { id: 'mono', name: '灰白', colors: ['#8a93a3', '#9aa4b5'] },
-    { id: 'crimson', name: '绯红', colors: ['#c22f3b', '#d94a56'] }
+  var BODIES = [
+    { id: 'fairy', name: 'Fairy', icon: './body-fairy.svg' },
+    { id: 'paimon', name: '派蒙', icon: './paimon-still.svg' }
   ];
 
   var EDGE_LABELS = { left: '左边', right: '右边', top: '顶部', bottom: '底部' };
@@ -28,8 +24,12 @@
   var wheelHour = el('wheel-hour');
   var wheelMinute = el('wheel-minute');
   var wheelSecond = el('wheel-second');
-  var paletteList = el('palette-list');
+  var bodyList = el('body-list');
+  var bodyTile = el('tile-body');
   var petBtn = el('toggle-pet');
+  var moreHeadline = el('more-headline');
+  var moreLockMeta = el('more-lock-meta');
+  var moreResetTitle = el('more-reset-title');
   var overlayApi = window.aicode && window.aicode.overlay ? window.aicode.overlay : null;
 
   var settings = null;
@@ -46,7 +46,9 @@
   var petEdge = null;
   var snapCount = 0;
   var petVisible = true;
-  var currentPalette = 'gem';
+  var currentBody = 'fairy';
+  var resetArmed = false;
+  var resetTimer = null;
   var timerSeconds = 600;
   var timerEnd = 0;
   var timerRunning = false;
@@ -75,10 +77,11 @@
   }
 
   function setView(name) {
-    ['main', 'timer', 'appearance', 'behavior', 'more'].forEach(function (view) {
+    ['main', 'timer', 'appearance', 'more'].forEach(function (view) {
       var node = el('view-' + view);
       if (node !== null) node.classList.toggle('hidden', view !== name);
     });
+    if (name !== 'more') disarmReset();
     if (name === 'timer') {
       requestAnimationFrame(function () {
         requestAnimationFrame(restoreWheels);
@@ -230,20 +233,27 @@
     });
   }
 
-  function renderPalette() {
-    if (paletteList === null) return;
-    paletteList.textContent = '';
-    PALETTES.forEach(function (preset) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.setAttribute('aria-pressed', preset.id === currentPalette ? 'true' : 'false');
-      btn.title = preset.name;
-      btn.style.background = 'linear-gradient(135deg,' + preset.colors[0] + ',' + preset.colors[1] + ')';
-      btn.addEventListener('click', function () {
-        post({ type: 'tool.palette', name: preset.id });
+  function renderBodies() {
+    if (bodyList !== null) {
+      bodyList.textContent = '';
+      BODIES.forEach(function (body) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', body.id === currentBody ? 'true' : 'false');
+        var img = document.createElement('img');
+        img.src = body.icon;
+        img.alt = body.name;
+        var label = document.createElement('span');
+        label.textContent = body.name;
+        btn.appendChild(img);
+        btn.appendChild(label);
+        btn.addEventListener('click', function () {
+          post({ type: 'tool.body', body: body.id });
+        });
+        bodyList.appendChild(btn);
       });
-      paletteList.appendChild(btn);
-    });
+    }
+    if (bodyTile !== null) bodyTile.textContent = currentBody === 'paimon' ? '切换到 Fairy' : '切换到派蒙';
   }
 
   function renderAppearance() {
@@ -259,7 +269,6 @@
     var opacity = Math.round((Number(art.opacity) || 1) * 100);
     el('set-art-opacity').value = String(opacity);
     el('set-art-opacity-val').textContent = opacity + '%';
-    renderPalette();
   }
 
   function renderPetButton() {
@@ -268,7 +277,7 @@
 
   function renderFooter() {
     el('version').textContent = version ? 'v' + version : '';
-    el('about-info').textContent = 'Fairy 桌宠 · ' + (version ? 'v' + version : '—');
+    el('about-info').textContent = '米游桌宠 · ' + (version ? 'v' + version : '—');
   }
 
   function renderPos() {
@@ -283,20 +292,52 @@
     node.textContent = '位置：' + Math.round(Number(petPos.x) || 0) + ', ' + Math.round(Number(petPos.y) || 0) + edgeText + snapText;
   }
 
+  function bodyName() {
+    return currentBody === 'paimon' ? '派蒙' : 'Fairy';
+  }
+
+  function renderMore() {
+    if (moreHeadline !== null) {
+      var size = settings === null ? 0 : Math.round(Number(settings.sizePct) || 0);
+      moreHeadline.textContent = bodyName() + (size > 0 ? ' · ' + size + '%' : '');
+    }
+    if (moreLockMeta !== null) moreLockMeta.textContent = isOn('lockPos') ? '已锁定，禁止拖动' : '未锁定';
+  }
+
+  function disarmReset() {
+    resetArmed = false;
+    if (resetTimer !== null) {
+      clearTimeout(resetTimer);
+      resetTimer = null;
+    }
+    if (moreResetTitle !== null) moreResetTitle.textContent = '恢复默认设置';
+  }
+
+  function armReset() {
+    resetArmed = true;
+    if (moreResetTitle !== null) moreResetTitle.textContent = '再点一次确认';
+    if (resetTimer !== null) clearTimeout(resetTimer);
+    resetTimer = setTimeout(disarmReset, 5000);
+  }
+
   function renderAll() {
     renderRun();
     renderSwitches();
     renderAppearance();
+    renderBodies();
     renderPetButton();
     renderFooter();
     renderPos();
+    renderMore();
   }
 
   function applyState(message) {
     if (message.settings !== undefined && message.settings !== null) settings = message.settings;
     if (message.run !== undefined && message.run !== null) run = message.run;
     if (typeof message.version === 'string') version = message.version;
-    if (typeof message.palette === 'string' && message.palette.length > 0) currentPalette = message.palette;
+    if (message.settings !== undefined && message.settings !== null && typeof message.settings.body === 'string') {
+      currentBody = message.settings.body === 'paimon' ? 'paimon' : 'fairy';
+    }
     if (typeof message.petVisible === 'boolean') petVisible = message.petVisible;
     if (message.pos !== undefined) petPos = message.pos;
     if (message.edge !== undefined) petEdge = message.edge;
@@ -376,8 +417,16 @@
     btn.addEventListener('click', function () {
       var act = btn.getAttribute('data-act');
       if (act === 'say') post({ type: 'tool.say' });
-      else if (act === 'palette') post({ type: 'tool.palette' });
+      else if (act === 'body') post({ type: 'tool.body' });
       else if (act === 'resetpos') post({ type: 'tool.resetpos' });
+      else if (act === 'reset') {
+        if (resetArmed) {
+          disarmReset();
+          post({ type: 'tool.reset' });
+        } else {
+          armReset();
+        }
+      }
     });
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-key]'), function (btn) {
@@ -389,11 +438,8 @@
   el('btn-stop').addEventListener('click', function () {
     post({ type: 'tool.stop' });
   });
-  el('btn-hide').addEventListener('click', function () {
-    post({ type: 'tool.visible', visible: false });
-  });
   el('open-settings').addEventListener('click', function () {
-    setStatus('设置 → 插件 → Fairy 桌宠 → 设置页');
+    setStatus('设置 → 插件 → 米游桌宠 → 设置页');
   });
 
   function wheelRow() {
@@ -563,6 +609,28 @@
     setTimerMode('picker');
     tick();
     post({ type: 'tool.timerControl', action: 'cancel' });
+  });
+  el('timer-extend').addEventListener('click', function () {
+    if (!timerRunning) return;
+    if (timerPaused) {
+      timerPausedMs += 60 * 1000;
+    } else {
+      timerEnd += 60 * 1000;
+    }
+    timerTotalMs += 60 * 1000;
+    tick();
+    post({ type: 'tool.timerControl', action: 'extend', seconds: 60 });
+  });
+  el('timer-due').addEventListener('click', function () {
+    if (!timerRunning) return;
+    timerEnd = Date.now();
+    if (timerPaused) {
+      timerPaused = false;
+      timerPausedMs = 0;
+      renderPauseButton();
+    }
+    tick();
+    post({ type: 'tool.timerControl', action: 'due' });
   });
 
   petBtn.addEventListener('click', function () {

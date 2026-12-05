@@ -10,6 +10,7 @@ const FAIRY = {
   timerCancelled: '计时已取消。',
   timerStarted: '计时 {label}。到点我叫您。',
   timerZero: '计时已取消。',
+  timerExtended: '多计 {label}。',
   countdown: '倒计时 {time}',
   countdownPaused: '倒计时 {time}（已暂停）',
   palette: '配色：{name}',
@@ -19,6 +20,7 @@ const FAIRY = {
   hidden: '桌宠已隐藏。',
   saved: '设置已保存。',
   ackLater: '知道了。下次我会提前一点叫您。',
+  taskErrorCleared: '好，我看过了。',
   noSession: '没有找到会话。',
   stopRequested: '已请求停止当前会话的轮次。',
   stopFailed: '停止失败：{error}'
@@ -33,6 +35,7 @@ const PAIMON = {
   timerCancelled: '计时取消咯。',
   timerStarted: '派蒙计时 {label}，到点喊你！',
   timerZero: '唔，时间是零，派蒙不启动啦。',
+  timerExtended: '派蒙帮你多计 {label}。',
   countdown: '倒计时 {time}',
   countdownPaused: '倒计时 {time}（暂停中）',
   palette: '换成{name}啦！',
@@ -42,6 +45,7 @@ const PAIMON = {
   hidden: '派蒙先躲起来。',
   saved: '设置存好啦！',
   ackLater: '知道啦，派蒙下次早点叫你。',
+  taskErrorCleared: '派蒙知道啦，不闹咯。',
   noSession: '唔，没找到会话。',
   stopRequested: '派蒙去喊停了！',
   stopFailed: '唔，停不下来：{error}'

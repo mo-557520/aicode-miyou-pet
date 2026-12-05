@@ -1,5 +1,5 @@
 import { definePlugin, hostCall } from '@jieapi/plugin-sdk';
-import { PALETTE_IDS, SIZE_BASE, SIZE_RANGE, activeBody, bubbleDims, dimsFor, invalidate, patch, read, resetAll, setBody, write, CONTENT_BASE, BUBBLE_BASE } from './settings.mjs';
+import { PALETTE_IDS, BODY_IDS, SIZE_BASE, SIZE_RANGE, activeBody, bubbleDims, dimsFor, invalidate, patch, read, resetAll, setBody, write, CONTENT_BASE, BUBBLE_BASE } from './settings.mjs';
 import { linesFor } from './lines.mjs';
 import { voiceFor } from './voice.mjs';
 import { DEFAULT_TOOL_LABELS, TOOL_LABEL_ITEMS } from './toolLabels.mjs';
@@ -49,18 +49,32 @@ let requestStartedAt = 0;
 let lastRequestElapsed = '0 秒';
 let runToolCount = 0;
 let runPhase = '';
+let activeStateCategory = '';
 let retryCount = 0;
 let retryLabel = '';
 let statusTicker = null;
 const activeTools = new Map();
-// 动作区第二行：上一段已结束的动作或思考，工具很快时也能看到
-let prevActionLine = '';
+// 动作区第二行开始：之前已结束的动作或思考，工具很快时也能看到
+let prevActionLines = [];
 let lastThinkingBody = '';
-const TOOL_HISTORY_DIVIDER = '——';
+const TOOL_HISTORY_DIVIDER = '执行中▾';
+const PREV_ACTION_MAX = 5;
+
+function pushPrevAction(line) {
+  const text = typeof line === 'string' ? line.trim() : '';
+  if (text.length === 0) return;
+  if (prevActionLines[prevActionLines.length - 1] === text) return;
+  prevActionLines.push(text);
+  if (prevActionLines.length > PREV_ACTION_MAX) {
+    prevActionLines.splice(0, prevActionLines.length - PREV_ACTION_MAX);
+  }
+}
 // 模式与授权弹窗状态
 let currentMode = '';
 let sessionId = '';
 let waitingApproval = false;
+let approvalWaitAccum = 0;
+let approvalWaitSince = 0;
 const voice = () => voiceFor(activeBody());
 const MODE_LINES = { BUILD: 'Build（构建模式）', PLAN: 'Plan（计划模式）', AUTO: 'Auto（自动模式）' };
 const statusLog = [];
@@ -122,7 +136,6 @@ const TAP_MERGE_MS = 240;
 // 回前台问候的防抖：短时间内多次切换只问候一次
 const GREET_COOLDOWN_MS = 30 * 1000;
 const IDLE_MINUTES = 30;
-const WORKING_MINUTES = 5;
 const WHISPER_SECONDS_DEFAULT = 60;
 const CASUAL_LINE_CATEGORIES = new Set(['random', 'morning', 'evening', 'late_night']);
 
@@ -226,6 +239,17 @@ function pickFromPool(key, pool) {
   return pool[bag.order[bag.index++]];
 }
 
+function lineProgressFor(settings) {
+  const body = settings && settings.body === 'paimon' ? 'paimon' : 'fairy';
+  const out = {};
+  const prefix = body + ':';
+  lineBags.forEach(function (bag, key) {
+    if (key.indexOf(prefix) !== 0) return;
+    out[key.slice(prefix.length)] = { seen: bag.index, total: bag.order.length };
+  });
+  return out;
+}
+
 function tapPool(settings) {
   const custom = settings && settings.lineSets ? settings.lineSets.tap : null;
   if (Array.isArray(custom) && custom.length > 0) return custom;
@@ -310,12 +334,15 @@ async function syncWhisper() {
   }, Math.max(1000, Math.round(intervalMs / 2)));
 }
 
-function startWorkingLoop() {
+async function startWorkingLoop() {
   stopWorkingLoop();
+  const settings = await read();
+  const sec = Number(settings.behavior ? settings.behavior.workingSec : 0);
+  if (!(sec > 0)) return;
   workingTimer = setInterval(() => {
     if (!busy) return;
     void sayFromPool('working', 3000);
-  }, WORKING_MINUTES * 60 * 1000);
+  }, sec * 1000);
 }
 
 function stopWorkingLoop() {
@@ -459,12 +486,25 @@ function noteHttpAttempt(payload) {
   httpRetryAt = now;
 }
 
+function formatSeconds(value) {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+// 宿主上报的请求耗时可能在事件顶层，也可能包在 payload / data 里
+function pickDuration(args) {
+  if (!args || typeof args !== 'object') return NaN;
+  if (typeof args.durationMs === 'number') return args.durationMs;
+  const nested = args.payload || args.data;
+  return nested && typeof nested.durationMs === 'number' ? nested.durationMs : NaN;
+}
+
 function formatElapsed(ms) {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  if (total < 60) return total + ' 秒';
+  const total = Math.max(0, ms / 1000);
+  if (total < 60) return formatSeconds(total) + ' 秒';
   const minutes = Math.floor(total / 60);
-  const seconds = total % 60;
-  return seconds === 0 ? minutes + ' 分' : minutes + ' 分 ' + seconds + ' 秒';
+  const seconds = total - minutes * 60;
+  return seconds === 0 ? minutes + ' 分' : minutes + ' 分 ' + formatSeconds(seconds) + ' 秒';
 }
 
 function fillTemplate(template, data) {
@@ -506,8 +546,14 @@ function noteRunContext(args) {
 
 function thinkingElapsedText() {
   // 计时只从本次 request.started 算；没有在途请求时用上一次请求的官方时长，
-  // 不能回退到 runStartedAt，否则会把准备、工具间隔都算成「思考」
-  if (requestStartedAt > 0) return formatElapsed(Date.now() - requestStartedAt);
+  // 不能回退到 runStartedAt，否则会把准备、工具间隔都算成「思考」。
+  // 等待用户确认（授权弹窗）的时间要扣掉，不算进思考耗时。
+  if (requestStartedAt > 0) {
+    const now = Date.now();
+    const activeWait = waitingApproval && approvalWaitSince > 0 ? now - approvalWaitSince : 0;
+    const spent = Math.max(0, now - requestStartedAt - approvalWaitAccum - activeWait);
+    return formatElapsed(spent);
+  }
   return lastRequestElapsed;
 }
 
@@ -519,6 +565,7 @@ function stripToolCount(text) {
 function runStateLine(settings) {
   let body = '';
   if (runPhase === 'retry') {
+    activeStateCategory = 'ws_retry';
     const elapsed = requestStartedAt > 0 ? thinkingElapsedText() : lastRequestElapsed;
     body = fillTemplate(stateTemplate('ws_retry', settings), {
       error: retryLabel,
@@ -529,6 +576,7 @@ function runStateLine(settings) {
     const tool = latestActiveTool();
     if (tool) {
       const category = runPhase === 'waiting' ? 'ws_waiting' : 'ws_working';
+      activeStateCategory = category;
       body = stripToolCount(
         fillTemplate(stateTemplate(category, settings), { count: runToolCount, action: tool.action })
       );
@@ -536,9 +584,10 @@ function runStateLine(settings) {
     }
   }
   if (body === '') {
+    activeStateCategory = runPhase === 'done' ? 'ws_result' : 'ws_thinking';
     body =
       runPhase === 'done'
-        ? fillTemplate(stateTemplate('ws_result', settings), { elapsed: lastRequestElapsed })
+        ? ''
         : fillTemplate(stateTemplate('ws_thinking', settings), { elapsed: thinkingElapsedText() });
   }
   // 思考段的最终文案在结束时会被拿来当「上一个动作」
@@ -552,9 +601,14 @@ function runStateLine(settings) {
     lines.push(TOOL_HISTORY_DIVIDER);
     // 授权弹窗期间动作区只留提示，用户选完再恢复行动展示
     if (waitingApproval) {
+      activeStateCategory = 'ws_waiting';
       lines.push(voice().approval);
     } else {
-      if (prevActionLine.length > 0) lines.push(prevActionLine);
+      const totalLines = Math.max(1, Math.min(5, Math.round(Number(settings.behavior.statusLines) || 2)));
+      const history = totalLines > 1 ? prevActionLines.slice(-(totalLines - 1)) : [];
+      history.forEach(function (line) {
+        lines.push(line);
+      });
       lines.push(body);
     }
     return lines.join('\n');
@@ -614,6 +668,13 @@ async function refreshApproval() {
     pending = false;
   }
   if (pending === waitingApproval) return;
+  const now = Date.now();
+  if (pending) {
+    approvalWaitSince = now;
+  } else if (approvalWaitSince > 0) {
+    approvalWaitAccum += now - approvalWaitSince;
+    approvalWaitSince = 0;
+  }
   waitingApproval = pending;
   logStatus('approval', { waiting: pending, mode: currentMode });
   const settings = await read();
@@ -693,11 +754,16 @@ async function scheduleHold() {
 async function syncEnabled() {
   const settings = await read();
   if (!settings.enabled) {
+    cancelPetRetry();
     await hideBubble();
     await overlay.closeAll();
+    writeStatusFile({ sizePct: settings.sizePct });
     return { ok: true, visible: false };
   }
   const result = await overlay.ensure(settings);
+  writeStatusFile({ sizePct: settings.sizePct });
+  if (result.ok) cancelPetRetry();
+  else schedulePetRetry(true, result.error === 'OVERLAY_TIMEOUT' ? 5000 : 0);
   return { ok: result.ok, visible: result.ok, error: result.error };
 }
 
@@ -717,6 +783,9 @@ let timerBubbleTimer = null;
 let timerBubbleShowing = false;
 let alertPending = false;
 let timerAlertActive = false;
+// 任务完成 / 出错的强提醒状态：done 短闪、error 持续到点击
+let taskAlertActive = false;
+let taskAlertKind = '';
 
 function runSnapshot() {
   const tool = latestActiveTool();
@@ -866,6 +935,30 @@ async function clearTimerAlert() {
   alertPending = false;
   await setTimerAlert(false);
   if (wasActive) await hideBubble();
+}
+
+// 任务完成 / 出错强提醒：error 持续红直到点击，done 短闪 3s；与计时 alert 共用本体 alert 通道
+async function setTaskAlert(kind, on) {
+  if (on) {
+    taskAlertActive = true;
+    taskAlertKind = kind;
+    if (kind === 'error') {
+      await overlay.post({ type: 'alert', ms: 0 });
+      await overlay.post({ type: 'bubble.alert', on: true }, 'bubble');
+    } else {
+      await overlay.post({ type: 'alert', ms: 3000 });
+    }
+  } else {
+    taskAlertActive = false;
+    taskAlertKind = '';
+    await overlay.post({ type: 'alert', active: false });
+    await overlay.post({ type: 'bubble.alert', on: false }, 'bubble');
+  }
+}
+
+async function clearTaskAlert() {
+  if (!taskAlertActive) return;
+  await setTaskAlert('', false);
 }
 
 function armToolTimer(ms) {
@@ -1085,14 +1178,20 @@ async function showBubble(text, mode, holdMs, token, warn, warnText) {
     const shown = await overlay.setVisible('bubble', true);
     if (shown.ok) bubbleVisible = true;
   }
+  const waitingTool = runPhase === 'waiting' ? latestActiveTool() : null;
+  const waitingText = waitingTool && waitingTool.action ? waitingTool.action : '';
+  const stateStyle =
+    mode === 'state' && activeStateCategory && settings.lineStyles ? settings.lineStyles[activeStateCategory] : null;
   await overlay.post(
     {
       type: 'bubble.show',
       text,
       warn: warn === true,
       warnText: typeof warnText === 'string' && warnText.length > 0 ? warnText : voice().workWarn,
-      // 授权提示要标红加粗：页面按这句原文匹配，不依赖具体措辞
+      // 授权确认与等待选择提示要绿色加粗：页面按原文匹配，不依赖具体措辞
       approvalText: voice().approval,
+      waitingText,
+      stateStyle: stateStyle || null,
       mode,
       holdMs,
       pos: { x: pos.x, y: pos.y },
@@ -1317,12 +1416,95 @@ function writeStatusFile(extra) {
   }).catch(() => {});
 }
 
+// 首次安装/启用时宿主浮层服务可能还没起来，create 会直接返回 HOST_ERROR。
+// hook 必须尽快返回，补建交给这里：成功或用户在设置里关闭桌宠才停。
+const PET_RETRY_DELAYS = [800, 1600, 3200, 6400, 12000, 20000, 30000];
+let petRetryTimer = null;
+let petRetryCount = 0;
+let petRetryGreet = false;
+let petRetryRunning = false;
+
+function cancelPetRetry() {
+  if (petRetryTimer !== null) {
+    clearTimeout(petRetryTimer);
+    petRetryTimer = null;
+  }
+  petRetryCount = 0;
+  petRetryGreet = false;
+}
+
+function schedulePetRetry(greet, minDelay) {
+  if (petRetryTimer !== null) return;
+  if (greet) petRetryGreet = true;
+  const base = PET_RETRY_DELAYS[Math.min(petRetryCount, PET_RETRY_DELAYS.length - 1)];
+  const delay = Math.max(base, minDelay || 0);
+  petRetryTimer = setTimeout(() => {
+    petRetryTimer = null;
+    void retryPetOverlay();
+  }, delay);
+}
+
+async function retryPetOverlay() {
+  if (petRetryRunning) return;
+  petRetryRunning = true;
+  try {
+    const settings = await read();
+    if (!settings.enabled) {
+      cancelPetRetry();
+      writeStatusFile({ sizePct: settings.sizePct });
+      return;
+    }
+    if (overlay.status().petId !== null) {
+      cancelPetRetry();
+      return;
+    }
+    petRetryCount += 1;
+    const result = await overlay.ensure(settings);
+    logStatus('overlay.retry', { attempt: petRetryCount, ok: result.ok, error: result.error || null });
+    writeStatusFile({ sizePct: settings.sizePct, retry: petRetryCount });
+    if (!result.ok) {
+      // create 超时说明宿主浮层服务没动静，别频繁重试把坏调用堆起来
+      schedulePetRetry(false, result.error === 'OVERLAY_TIMEOUT' ? 5000 : 0);
+      return;
+    }
+    const greet = petRetryGreet;
+    cancelPetRetry();
+    await overlay.postSettings(settings);
+    await applyPetPalette();
+    await pushState();
+    if (greet) sayBootLine();
+  } finally {
+    petRetryRunning = false;
+  }
+}
+
+// 宿主可能在 app.started 之后按需重启插件进程，这时不会再发 boot hook；
+// 由页面请求或浮层消息触发惰性初始化，补齐循环与本体补建。
+let initialized = false;
+
+async function initialize() {
+  if (initialized) return;
+  initialized = true;
+  startIdleLoop();
+  await syncWhisper();
+  void scheduleSleep();
+  const settings = await read();
+  // 进程重启后页面可能不会重报 ready，直接补一次设置，避免本体停在默认配色
+  await overlay.postSettings(settings);
+  if (settings.enabled && overlay.status().petId === null) schedulePetRetry(false);
+}
+
 definePlugin({
   handlers: {
-    'hooks.boot': async () => {
-      logStatus('boot', { enabled: true });
+    'hooks.boot': async (args) => {
+      const appVersion = args && typeof args.appVersion === 'string' ? args.appVersion : null;
+      initialized = true;
+      logStatus('boot', { enabled: true, appVersion });
       const settings = await read();
-      if (!settings.enabled) return { logs: ['fairy disabled in settings'] };
+      if (!settings.enabled) {
+        writeStatusFile({ sizePct: settings.sizePct, appVersion });
+        return { logs: ['fairy disabled in settings'] };
+      }
       // 进程重启不会关掉旧窗口：先清掉可能残留的窗口/气泡，避免“本体和窗口同时出现”
       await overlay.closeSurface('chat');
       await overlay.closeSurface('bubble');
@@ -1330,6 +1512,9 @@ definePlugin({
       bubbleVisible = false;
       chatVisible = false;
       const result = await overlay.ensure(settings);
+      writeStatusFile({ sizePct: settings.sizePct, bootAt: Date.now(), appVersion });
+      if (result.ok) cancelPetRetry();
+      else schedulePetRetry(true, result.error === 'OVERLAY_TIMEOUT' ? 5000 : 0);
       // 位置由页面上报（dp），创建返回的 x/y 是屏幕像素，不能直接用
       // 宿主也可能在本进程起来之后才把上一轮的工具窗恢复出来（页面不重载就不会报到），补一次
       setTimeout(() => {
@@ -1352,6 +1537,7 @@ definePlugin({
     },
 
     'hooks.disabled': async () => {
+      cancelPetRetry();
       clearHold();
       clearSayTimer();
       cancelTapBubbles();
@@ -1381,6 +1567,7 @@ definePlugin({
       await hideBubble();
       await overlay.closeAll();
       bubbleReady = false;
+      writeStatusFile({});
       return { ok: true };
     },
 
@@ -1416,13 +1603,15 @@ definePlugin({
       httpRetryKey = '';
       httpRetryCount = 0;
       activeTools.clear();
-      prevActionLine = '';
+      prevActionLines = [];
       lastThinkingBody = '';
       waitingApproval = false;
+      approvalWaitAccum = 0;
+      approvalWaitSince = 0;
       runPhase = 'thinking';
       startStatusTicker();
       await pushStatus(runStateLine(settings), 0);
-      startWorkingLoop();
+      void startWorkingLoop();
       return { ok: true };
     },
 
@@ -1433,8 +1622,8 @@ definePlugin({
       logStatus('request.started', { requestId: args && args.requestId });
       if (runStartedAt <= 0) runStartedAt = Date.now();
       requestStartedAt = Date.now();
-      // 上一轮请求没调工具就结束：刚结束的思考段进入「上一个动作」
-      if (runPhase === 'done' && lastThinkingBody.length > 0) prevActionLine = lastThinkingBody;
+      approvalWaitAccum = 0;
+      approvalWaitSince = 0;
       activeTools.clear();
       runPhase = 'thinking';
       void setRetryPalette(false);
@@ -1455,10 +1644,6 @@ definePlugin({
       runToolCount += 1;
       const waiting = WAITING_TOOLS.indexOf(name) >= 0;
       const settings = await read();
-      // 上一段（思考，或并行时的上一个工具）结束后进入「上一个动作」
-      const previousTool = latestActiveTool();
-      if (previousTool) prevActionLine = previousTool.action;
-      else if (lastThinkingBody.length > 0) prevActionLine = lastThinkingBody;
       activeTools.set(callId || 'tool-' + runToolCount, {
         action: toolActionText(name, hint, settings.toolLabels),
         waiting
@@ -1514,13 +1699,13 @@ definePlugin({
       if (!isMainScope(args)) return { ok: true };
       noteRunContext(args);
       const settings = await read();
-      const rawDuration = Number(args && args.durationMs);
+      const measuredMs = requestStartedAt > 0
+        ? Math.max(0, Date.now() - requestStartedAt - approvalWaitAccum - (waitingApproval && approvalWaitSince > 0 ? Date.now() - approvalWaitSince : 0))
+        : 0;
+      const rawDuration = pickDuration(args);
+      // 优先用宿主上报的 durationMs（与对话耗时同源），缺失时才用本地实测
       lastRequestElapsed = formatElapsed(
-        Number.isFinite(rawDuration) && rawDuration >= 0
-          ? rawDuration
-          : requestStartedAt > 0
-            ? Date.now() - requestStartedAt
-            : 0
+        Number.isFinite(rawDuration) && rawDuration >= 0 ? rawDuration : measuredMs
       );
       requestStartedAt = 0;
       const status = typeof (args && args.status) === 'string' ? args.status : '';
@@ -1529,7 +1714,7 @@ definePlugin({
         errorCode: args && args.errorCode,
         stopReason: args && args.stopReason,
         durationMs: args && args.durationMs,
-        measuredMs: requestStartedAt > 0 ? Date.now() - requestStartedAt : 0,
+        measuredMs,
         inputTokens: args && args.inputTokens
       });
       if (status === 'error') {
@@ -1551,6 +1736,9 @@ definePlugin({
         void setRetryPalette(false);
         if (settings.behavior.statusBubble !== false && (runPhase === 'thinking' || runPhase === 'retry')) {
           runPhase = 'done';
+          // 思考结束作为上一个动作加入历史，当前状态行等下一步（工具 / 完成）刷新
+          pushPrevAction(fillTemplate(stateTemplate('ws_result', settings), { elapsed: lastRequestElapsed }));
+          lastThinkingBody = '';
           await pushStatus(runStateLine(settings), 0);
         }
       }
@@ -1576,7 +1764,7 @@ definePlugin({
         finished = activeTools.get(first);
         activeTools.delete(first);
       }
-      if (finished) prevActionLine = finished.action;
+      if (finished) pushPrevAction(finished.action);
       if (!busy) {
         runPhase = '';
         return { ok: true };
@@ -1611,6 +1799,7 @@ definePlugin({
           : status === 'cancelled'
             ? fillTemplate(voice().cancelled, { elapsed: total })
             : fillTemplate(stateTemplate('ws_success', settings), { elapsed: total });
+      activeStateCategory = status === 'error' ? 'ws_error' : status === 'cancelled' ? '' : 'ws_success';
       runPhase = '';
       runStartedAt = 0;
       requestStartedAt = 0;
@@ -1620,14 +1809,18 @@ definePlugin({
       retrySuppressed = true;
       void setRetryPalette(false);
       activeTools.clear();
-      prevActionLine = '';
+      prevActionLines = [];
       lastThinkingBody = '';
       waitingApproval = false;
       await pushStatus(line, 2600);
+      if (settings.behavior.taskAlert === true && status !== 'cancelled') {
+        await setTaskAlert(status === 'error' ? 'error' : 'done', true);
+      }
       return { ok: true };
     },
 
     'overlay.message': async (args) => {
+      void initialize();
       const payload = args && typeof args.payload === 'object' && args.payload !== null ? args.payload : {};
       const type = typeof payload.type === 'string' ? payload.type : '';
 
@@ -1672,6 +1865,12 @@ definePlugin({
           await clearTimerAlert();
           await hideBubble();
           await showSayLine(voice().ackLater, 2600, 'state');
+          return { ok: true };
+        }
+        if (taskAlertActive && taskAlertKind === 'error') {
+          await clearTaskAlert();
+          await hideBubble();
+          await showSayLine(voice().taskErrorCleared, 2600, 'state');
           return { ok: true };
         }
         if (sleeping) {
@@ -1749,6 +1948,39 @@ definePlugin({
           await pauseToolTimer();
         } else if (action === 'resume') {
           await resumeToolTimer();
+        } else if (action === 'extend') {
+          const secs = Number(payload.seconds) > 0 ? Number(payload.seconds) : 60;
+          if (toolTimerPaused) {
+            if (toolTimerRemainingMs > 0) toolTimerRemainingMs += secs * 1000;
+          } else if (toolTimerEndsAt > 0) {
+            toolTimerEndsAt += secs * 1000;
+            if (toolTimer !== null) clearTimeout(toolTimer);
+            toolTimer = setTimeout(onToolTimerDone, Math.max(0, toolTimerEndsAt - Date.now()));
+          } else {
+            return { ok: true };
+          }
+          const label =
+            secs >= 3600
+              ? Math.floor(secs / 3600) + ' 小时 ' + Math.round((secs % 3600) / 60) + ' 分钟'
+              : secs >= 60
+                ? Math.round(secs / 60) + ' 分钟'
+                : secs + ' 秒';
+          if (toolTimerPaused) {
+            if (timerBubbleShowing) {
+              await showStatusBubble(voice().countdownPaused.replace('{time}', timerText(toolTimerRemainingMs)), 0);
+            }
+          } else {
+            await syncTimerBubble();
+          }
+          await pushToolState(voice().timerExtended.replace('{label}', label));
+        } else if (action === 'due') {
+          if (toolTimerPaused || toolTimerEndsAt > 0) {
+            if (toolTimer !== null) {
+              clearTimeout(toolTimer);
+              toolTimer = null;
+            }
+            onToolTimerDone();
+          }
         } else if (action === 'cancel') {
           clearToolTimer();
           await pushToolState(voice().timerCancelled);
@@ -1774,6 +2006,45 @@ definePlugin({
         await pushToolState(voice().palette.replace('{name}', PALETTE_NAMES[next]));
         void showSayLine(voice().palette.replace('{name}', PALETTE_NAMES[next]), 2000, 'state');
         return { ok: true };
+      }
+
+      if (type === 'tool.body') {
+        touch();
+        await wakeForTool();
+        const settings = await read();
+        const requested = typeof payload.body === 'string' && BODY_IDS.indexOf(payload.body) >= 0 ? payload.body : null;
+        const next = requested || (settings.body === 'paimon' ? 'fairy' : 'paimon');
+        if (next === settings.body) return { ok: true, body: next };
+        const updated = await setBody(next);
+        // 两个本体的尺寸可能不同：尺寸变了走重建，避免窗口沿用旧尺寸
+        if (updated.sizePct !== settings.sizePct) {
+          const rebuilt = await overlay.recreate(updated);
+          if (!rebuilt.ok) await overlay.applySettings(updated);
+        } else await overlay.applySettings(updated);
+        await overlay.postSettings(updated);
+        await postBubbleTheme(updated, retryPaletteOn || timerAlertActive);
+        await applyPetPalette();
+        // 换本体视作重新开机：用新本体的开机台词问候一次
+        const greeted = await sayFromPool('boot', 3000);
+        if (greeted) lastBootSayAt = Date.now();
+        await pushToolState('');
+        return { ok: true, body: next };
+      }
+
+      if (type === 'tool.reset') {
+        touch();
+        const updated = await resetAll();
+        await overlay.close('bubble');
+        bubbleVisible = false;
+        const rebuilt = await overlay.recreate(updated);
+        if (!rebuilt.ok) await overlay.applySettings(updated);
+        await overlay.postSettings(updated);
+        await postBubbleTheme(updated, retryPaletteOn || timerAlertActive);
+        await applyPetPalette();
+        pendingStatus = '';
+        await hideBubble();
+        await pushToolState(voice().saved);
+        return { ok: rebuilt.ok, settings: updated, overlay: overlay.status(), error: rebuilt.error };
       }
 
       if (type === 'tool.toggle') {
@@ -2010,12 +2281,16 @@ definePlugin({
     },
 
     'config.get': async () => {
+      void initialize();
       const settings = await read();
+      // 补建交给后台：页面请求不能等宿主浮层服务
+      if (settings.enabled && overlay.status().petId === null) schedulePetRetry(false);
       void hostCall('host.fs.write', {
         path: 'data://overlay-status.json',
         content: JSON.stringify({
           status: overlay.status(),
           metrics,
+          at: Date.now(),
           sizePct: settings.sizePct,
           petPos,
           petBox: overlay.boxOf('pet'),
@@ -2032,6 +2307,7 @@ definePlugin({
         bubbleBox: bubbleBoxReport || overlay.boxOf('bubble'),
         palettes: PALETTE_IDS,
         lineDefaults: lineDefaultsFor(settings),
+        lineProgress: lineProgressFor(settings),
         toolDefaults: DEFAULT_TOOL_LABELS,
         toolItems: TOOL_LABEL_ITEMS,
         metrics,
@@ -2039,8 +2315,15 @@ definePlugin({
         petBox: overlay.boxOf('pet'),
         petEdge,
         snapCount,
-        lastSnap
+        lastSnap,
+        statusLog: statusLog.slice(-50),
+        metricsLog: metricsLog.slice(-20)
       };
+    },
+
+    'config.progress': async () => {
+      const settings = await read();
+      return { lineProgress: lineProgressFor(settings) };
     },
 
     'config.body': async (args) => {
@@ -2071,6 +2354,7 @@ definePlugin({
         ok: true,
         settings,
         lineDefaults: lineDefaultsFor(settings),
+        lineProgress: lineProgressFor(settings),
         toolDefaults: DEFAULT_TOOL_LABELS,
         toolItems: TOOL_LABEL_ITEMS,
         overlay: overlay.status(),

@@ -39,6 +39,8 @@ export const bubbleDims = (pct = DEFAULT_BUBBLE.sizePct) => ({
 export const PALETTE_IDS = ['gem', 'sakura', 'celadon', 'amber', 'mono', 'crimson'];
 // 台词文字颜色：气泡页按 id 映射具体色值
 export const TEXT_COLOR_IDS = ['ink', 'blue', 'violet', 'green', 'orange', 'red'];
+// 状态类每句可选的颜色（红橙黄绿蓝靛紫）
+export const STATE_COLOR_IDS = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'purple'];
 // 本体形象：fairy 为插件原创 Fairy，paimon 为同人简化绘制的派蒙
 export const BODY_IDS = ['fairy', 'paimon'];
 const VISIBILITY_POLICIES = ['always', 'foreground', 'background'];
@@ -53,12 +55,18 @@ function defaultShared() {
     behavior: {
       clickSpeak: true,
       statusBubble: true,
+      // 状态气泡动作区总行数（当前状态 + 之前动作），1–5
+      statusLines: 2,
       timerBubble: false,
+      // 完成 / 出错时给强提醒（出错持续红、完成短闪）
+      taskAlert: false,
       edgeHide: true,
       fling: true,
       lockPos: false,
       // 松手后是否自动吸附到屏幕边缘
-      edgeSnap: true
+      edgeSnap: true,
+      // 工作陪聊间隔（秒）：AI 连续工作时多久冒一句；0 关闭
+      workingSec: 300
     },
     whisper: { enabled: false, intervalSec: 60 },
     sleep: { enabled: true, afterMin: 10 },
@@ -92,7 +100,9 @@ function defaultProfile(body) {
     // 单击台词默认取本体自己的内置池
     behavior: { lines: linesFor(paimon ? 'paimon' : 'fairy').tap.slice() },
     // 分类台词覆盖：键为场景 id，缺省时使用本体内置台词库
-    lineSets: {}
+    lineSets: {},
+    // 状态类每句的颜色 / 加粗覆盖：键为状态类 id
+    lineStyles: {}
   };
 }
 
@@ -114,6 +124,7 @@ function flatten(shared, profile, body) {
     art: { ...shared.art, ...profile.art },
     bubble: { ...shared.bubble },
     lineSets: profile.lineSets,
+    lineStyles: profile.lineStyles,
     toolLabels: shared.toolLabels,
     performance: { ...profile.performance },
     cape: { ...profile.cape },
@@ -146,8 +157,21 @@ function normalizeLineSets(value) {
       .filter((line) => typeof line === 'string')
       .map((line) => line.trim())
       .filter((line) => line.length > 0 && line.length <= 200)
-      .slice(0, 50);
-    if (lines.length > 0) out[key] = lines;
+      .slice(0, 200);
+    out[key] = lines;
+  }
+  return out;
+}
+
+function normalizeLineStyles(value) {
+  const out = {};
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return out;
+  for (const key of Object.keys(value)) {
+    const item = value[key];
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) continue;
+    const color = STATE_COLOR_IDS.indexOf(item.color) >= 0 ? item.color : '';
+    const bold = item.bold === true;
+    if (color.length > 0 || bold) out[key] = { color, bold };
   }
   return out;
 }
@@ -171,7 +195,7 @@ function normalizeLines(value, fallbackLines) {
     .filter((line) => typeof line === 'string')
     .map((line) => line.trim())
     .filter((line) => line.length > 0 && line.length <= 200)
-    .slice(0, 50);
+    .slice(0, 200);
   return lines.length > 0 ? lines : fallbackLines.slice();
 }
 
@@ -208,11 +232,17 @@ function normalizeShared(raw) {
     behavior: {
       clickSpeak: bool(behavior.clickSpeak, defaults.behavior.clickSpeak),
       statusBubble: bool(behavior.statusBubble, defaults.behavior.statusBubble),
+      statusLines: Math.round(num(behavior.statusLines, 1, 5, defaults.behavior.statusLines)),
       timerBubble: bool(behavior.timerBubble, defaults.behavior.timerBubble),
+      taskAlert: bool(behavior.taskAlert, defaults.behavior.taskAlert),
       edgeHide: bool(behavior.edgeHide, defaults.behavior.edgeHide),
       fling: bool(behavior.fling, defaults.behavior.fling),
       lockPos: bool(behavior.lockPos, defaults.behavior.lockPos),
-      edgeSnap: bool(behavior.edgeSnap, defaults.behavior.edgeSnap)
+      edgeSnap: bool(behavior.edgeSnap, defaults.behavior.edgeSnap),
+      workingSec: (() => {
+        const sec = Math.round(num(behavior.workingSec, 0, 300, defaults.behavior.workingSec));
+        return sec > 0 && sec < 30 ? 30 : sec;
+      })()
     },
     whisper: {
       enabled: bool(whisper.enabled, defaults.whisper.enabled),
@@ -309,7 +339,8 @@ function normalizeProfile(raw, body) {
     art: { outline: bool(obj(input.art).outline, defaults.art.outline) },
     cape: { enabled: bool(obj(input.cape).enabled, defaults.cape.enabled) },
     alertPalette: pick(input.alertPalette, PALETTE_IDS, defaults.alertPalette),
-    lineSets: normalizeLineSets(input.lineSets)
+    lineSets: normalizeLineSets(input.lineSets),
+    lineStyles: normalizeLineStyles(input.lineStyles)
   };
 }
 

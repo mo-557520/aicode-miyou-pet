@@ -27,6 +27,31 @@
       .catch(function () {});
   }
 
+  // 主题：默认黑夜，选择记在本地；白天沿用页面自带的浅色玻璃
+  var THEME_KEY = 'miyou-pet-config-theme';
+  var themeRoot = document.documentElement;
+
+  function currentTheme() {
+    return themeRoot.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  }
+
+  function applyTheme(theme) {
+    themeRoot.setAttribute('data-theme', theme);
+    var toggle = document.getElementById('theme-toggle');
+    if (toggle !== null) toggle.setAttribute('aria-label', theme === 'dark' ? '切换到白天' : '切换到黑夜');
+  }
+
+  function readStoredTheme() {
+    try {
+      var saved = window.localStorage.getItem(THEME_KEY);
+      return saved === 'light' || saved === 'dark' ? saved : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  applyTheme(readStoredTheme() || 'dark');
+
   // 配置页问题只能间接排查：把关键步骤写进插件日志
   function debugLog(event, detail) {
     if (api === undefined || typeof api.invoke !== 'function') return;
@@ -159,6 +184,12 @@
         return line === def[index];
       });
     title.textContent = (LINE_LABELS[key] || key) + '（' + lines.length + ' 句' + (same ? '' : '，已自定义') + '）';
+    var progressNode = details.querySelector('.line-progress');
+    if (progressNode !== null) {
+      var info = currentLineProgress[key];
+      var seen = info && typeof info.seen === 'number' ? info.seen : 0;
+      progressNode.textContent = seen + '/' + lines.length;
+    }
     Array.prototype.forEach.call(details.querySelectorAll('.line-item'), function (item, index) {
       var no = item.querySelector('.line-no');
       if (no !== null) no.textContent = String(index + 1);
@@ -192,7 +223,59 @@
     row.appendChild(no);
     row.appendChild(input);
     row.appendChild(del);
+    var key = details.getAttribute('data-category');
+    if (SINGLE_LINE_KEYS[key] === true) {
+      row.classList.add('has-style');
+      row.appendChild(buildLineStyle(key));
+    }
     return row;
+  }
+
+  function buildLineStyle(key) {
+    var wrap = document.createElement('div');
+    wrap.className = 'line-style';
+    var dots = document.createElement('span');
+    dots.className = 'style-dots';
+    var style = currentLineStyles[key] || {};
+    // 默认选中优先级：该句显式色 > 状态类默认色 > 全局文字颜色
+    var inherited = TEXT_TO_STATE[currentTextColor] || '';
+    var shown = style.color || STATE_DEFAULT[key] || inherited;
+    STATE_COLORS.forEach(function (preset) {
+      var dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'style-dot';
+      dot.setAttribute('data-color', preset.id);
+      dot.style.setProperty('--c', preset.color);
+      if (shown === preset.id) dot.classList.add('is-on');
+      dot.addEventListener('click', function (event) {
+        event.preventDefault();
+        var cur = currentLineStyles[key] || {};
+        var nextColor = cur.color === preset.id ? '' : preset.id;
+        currentLineStyles[key] = { color: nextColor, bold: cur.bold === true };
+        var after = nextColor || STATE_DEFAULT[key] || inherited;
+        Array.prototype.forEach.call(dots.querySelectorAll('.style-dot'), function (node) {
+          node.classList.toggle('is-on', node.getAttribute('data-color') === after);
+        });
+        scheduleSave();
+      });
+      dots.appendChild(dot);
+    });
+    var bold = document.createElement('button');
+    bold.type = 'button';
+    bold.className = 'style-bold';
+    bold.textContent = 'B';
+    if (style.bold === true) bold.classList.add('is-on');
+    bold.addEventListener('click', function (event) {
+      event.preventDefault();
+      var cur = currentLineStyles[key] || {};
+      var nextBold = cur.bold !== true;
+      currentLineStyles[key] = { color: cur.color || '', bold: nextBold };
+      bold.classList.toggle('is-on', nextBold);
+      scheduleSave();
+    });
+    wrap.appendChild(dots);
+    wrap.appendChild(bold);
+    return wrap;
   }
 
   function fillLineList(details, lines) {
@@ -244,7 +327,7 @@
       group.items.forEach(function (pair) {
         var key = pair[0];
         var single = SINGLE_LINE_KEYS[key] === true;
-        var customList = custom && Array.isArray(custom[key]) && custom[key].length > 0 ? custom[key] : null;
+        var customList = custom && Array.isArray(custom[key]) ? custom[key] : null;
         var list = customList || lineDefaults[key] || [];
         // 状态类只保留第一句
         if (single) list = list.slice(0, 1);
@@ -260,7 +343,14 @@
         resetBtn.className = 'line-reset';
         resetBtn.textContent = '恢复默认';
         summary.appendChild(title);
-        summary.appendChild(resetBtn);
+        if (!single && key !== 'tool-labels') {
+          var progress = document.createElement('span');
+          progress.className = 'line-progress';
+          var info = currentLineProgress[key];
+          var seen = info && typeof info.seen === 'number' ? info.seen : 0;
+          progress.textContent = seen + '/' + list.length;
+          summary.appendChild(progress);
+        }
 
         var listNode = document.createElement('div');
         listNode.className = 'line-list';
@@ -268,14 +358,18 @@
         resetBtn.addEventListener('click', function (event) {
           event.preventDefault();
           event.stopPropagation();
-          var def = lineDefaults[key] || [];
-          fillLineList(details, single ? def.slice(0, 1) : def);
-          updateLineTitle(details);
-          scheduleSave();
-          flash('已恢复「' + (LINE_LABELS[key] || key) + '」');
+          confirmDanger(resetBtn, '再点确认', function () {
+            var def = lineDefaults[key] || [];
+            delete currentLineStyles[key];
+            fillLineList(details, single ? def.slice(0, 1) : def);
+            updateLineTitle(details);
+            scheduleSave();
+            flash('已恢复「' + (LINE_LABELS[key] || key) + '」');
+          });
         });
 
         details.appendChild(summary);
+        details.appendChild(resetBtn);
         details.appendChild(listNode);
         if (!single) {
           var addBtn = document.createElement('button');
@@ -283,8 +377,8 @@
           addBtn.className = 'action line-add';
           addBtn.textContent = '添加一句';
           addBtn.addEventListener('click', function () {
-            if (listNode.querySelectorAll('.line-item').length >= 50) {
-              flash('每类最多 50 句');
+            if (listNode.querySelectorAll('.line-item').length >= 200) {
+              flash('每类最多 200 句');
               return;
             }
             var row = buildLineRow(details, '');
@@ -352,7 +446,6 @@
     resetBtn.className = 'line-reset';
     resetBtn.textContent = '全部恢复默认';
     summary.appendChild(title);
-    summary.appendChild(resetBtn);
 
     var desc = document.createElement('div');
     desc.className = 'hint';
@@ -385,12 +478,15 @@
     resetBtn.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
-      resetToolLabels();
-      scheduleSave();
-      flash('工具动作已恢复默认');
+      confirmDanger(resetBtn, '再点确认', function () {
+        resetToolLabels();
+        scheduleSave();
+        flash('工具动作已恢复默认');
+      });
     });
 
     details.appendChild(summary);
+    details.appendChild(resetBtn);
     details.appendChild(desc);
     details.appendChild(list);
     updateToolTitle(details);
@@ -466,7 +562,18 @@
         lines.every(function (line, index) {
           return line === def[index];
         });
-      if (lines.length > 0 && !same) out[key] = lines;
+      if (!same) out[key] = lines;
+    });
+    return out;
+  }
+
+  function collectLineStyles() {
+    var out = {};
+    Object.keys(currentLineStyles).forEach(function (key) {
+      var style = currentLineStyles[key];
+      if (style && (style.color || style.bold === true)) {
+        out[key] = { color: style.color || '', bold: style.bold === true };
+      }
     });
     return out;
   }
@@ -486,14 +593,33 @@
     { id: 'red', name: '红', color: '#c22f3b' }
   ];
 
+  // 状态类每句可选颜色（红橙黄绿蓝靛紫），仅圆形色块，无文字
+  var STATE_COLORS = [
+    { id: 'red', color: '#c22f3b' },
+    { id: 'orange', color: '#d1791c' },
+    { id: 'yellow', color: '#d9a400' },
+    { id: 'green', color: '#2e8b57' },
+    { id: 'blue', color: '#2f5bd3' },
+    { id: 'indigo', color: '#4b3fbf' },
+    { id: 'purple', color: '#7a4bd6' }
+  ];
+
+  // 全局文字颜色 -> 状态类圆点的默认选中映射（ink 深灰无对应七彩）
+  var TEXT_TO_STATE = { blue: 'blue', violet: 'purple', green: 'green', orange: 'orange', red: 'red' };
+  // 各状态类默认显示色（与实际气泡默认色一致）：重试=红、等待确认=绿，圆点默认选中
+  var STATE_DEFAULT = { ws_retry: 'red', ws_waiting: 'green' };
+
   var currentPalette = 'gem';
   var currentAlertPalette = 'crimson';
   var currentBubbleColor = 'gem';
   var currentBubbleAlert = 'crimson';
   var currentTextColor = 'ink';
+  var currentLineStyles = {};
+  var currentLineProgress = {};
   var currentBody = 'fairy';
   var lastSizePct = null;
-  var savedTimer = null;
+  var lastChangedEl = null;
+  var flashTimer = null;
   var saveTimer = null;
 
   var SIZE_BASE = { width: 204, height: 196 };
@@ -523,6 +649,9 @@
       return Number(value).toFixed(1) + ' 秒';
     },
     'bubble-transparency': function (value) {
+      return value + '%';
+    },
+    'art-opacity': function (value) {
       return value + '%';
     },
     'bob-px': function (value) {
@@ -557,20 +686,77 @@
     'whisper-sec': function (value) {
       var sec = Number(value);
       return sec < 60 ? sec + ' 秒' : '1 分钟';
+    },
+    'status-lines': function (value) {
+      return value === '1' ? '1 行（仅当前）' : value + ' 行';
+    },
+    'working-sec': function (value) {
+      var sec = Number(value);
+      if (!(sec > 0)) return '关闭';
+      return sec >= 60 ? (sec / 60) + ' 分钟' : sec + ' 秒';
     }
   };
 
-  function flash(text) {
-    var node = el('saved');
+  function hideFlash() {
+    if (flashTimer !== null) {
+      clearTimeout(flashTimer);
+      flashTimer = null;
+    }
+    var node = el('flash-toast');
+    if (node !== null) node.classList.remove('on');
+  }
+
+  function placeFlash(node, target) {
+    var width = node.offsetWidth;
+    var height = node.offsetHeight;
+    if (!(width > 0 && height > 0)) return;
+    var rect = target && typeof target.getBoundingClientRect === 'function' ? target.getBoundingClientRect() : null;
+    var left;
+    var top;
+    if (rect !== null && rect.width > 0 && rect.height > 0) {
+      left = Math.min(Math.max(8, rect.left + rect.width / 2 - width / 2), window.innerWidth - width - 8);
+      top = rect.top - height - 8;
+      if (top < 8) top = rect.bottom + 8;
+    } else {
+      left = Math.max(8, (window.innerWidth - width) / 2);
+      top = 72;
+    }
+    if (top + height > window.innerHeight - 8) top = Math.max(8, window.innerHeight - height - 8);
+    node.style.left = Math.round(left) + 'px';
+    node.style.top = Math.round(top) + 'px';
+  }
+
+  function flash(text, anchor) {
+    var node = el('flash-toast');
+    if (node === null) return;
     node.textContent = text;
     node.classList.add('on');
-    if (savedTimer !== null) clearTimeout(savedTimer);
-    savedTimer = setTimeout(function () {
-      savedTimer = null;
+    placeFlash(node, anchor || lastChangedEl);
+    if (flashTimer !== null) clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () {
+      flashTimer = null;
       node.classList.remove('on');
-      node.textContent = '';
-    }, 1600);
+    }, 1800);
   }
+
+  function markChanged(event) {
+    var target = event.target;
+    if (target === null || typeof target !== 'object') return;
+    if (typeof target.closest === 'function' && target.closest('header')) return;
+    if (typeof target.matches === 'function' && target.matches('input, select, textarea, button')) {
+      lastChangedEl = target;
+      return;
+    }
+    if (typeof target.closest === 'function') {
+      var button = target.closest('button');
+      if (button !== null) lastChangedEl = button;
+    }
+  }
+
+  ['input', 'change', 'click'].forEach(function (name) {
+    document.addEventListener(name, markChanged, true);
+  });
+  window.addEventListener('scroll', hideFlash, { passive: true });
 
   var sizeNoteTimer = null;
 
@@ -697,6 +883,7 @@
       if (result.lineDefaults) lineDefaults = result.lineDefaults;
       if (result.toolDefaults) toolDefaults = result.toolDefaults;
       if (Array.isArray(result.toolItems)) toolItems = result.toolItems;
+      currentLineProgress = result.lineProgress || {};
       buildLineSets(lineDefaults, result.settings.lineSets || {}, result.settings.toolLabels || {});
       fill(result.settings);
       renderDiag(result.overlay, result.metrics, result.bubbleBox);
@@ -738,13 +925,17 @@
       behavior: {
         clickSpeak: el('click-speak').checked,
         statusBubble: el('status-bubble').checked,
+        statusLines: Number(el('status-lines').value),
+        workingSec: Number(el('working-sec').value),
         timerBubble: currentSettings && currentSettings.behavior ? currentSettings.behavior.timerBubble === true : false,
         edgeHide: el('edge-hide').checked,
         edgeSnap: el('edge-snap').checked,
         fling: el('fling-enabled').checked,
+        taskAlert: el('task-alert').checked,
         lockPos: currentSettings && currentSettings.behavior ? currentSettings.behavior.lockPos === true : false
       },
       lineSets: collectLineSets(),
+      lineStyles: collectLineStyles(),
       toolLabels: collectToolLabels(),
       work: {
         halfEye: el('half-eye').checked,
@@ -761,7 +952,7 @@
       },
       greet: { enabled: el('greet-enabled').checked },
       art: {
-        opacity: currentSettings && currentSettings.art ? currentSettings.art.opacity : 1,
+        opacity: Number(el('art-opacity').value) / 100,
         outline: el('outline-enabled').checked
       },
       cape: { enabled: el('cape-enabled').checked },
@@ -776,6 +967,7 @@
 
   function fill(settings, opts) {
     currentSettings = settings;
+    currentLineStyles = settings.lineStyles || {};
     currentPalette = settings.palette;
     currentAlertPalette = settings.alertPalette || 'crimson';
     currentBubbleColor = settings.bubble.color || 'gem';
@@ -796,6 +988,8 @@
     el('en-enabled').checked = settings.enabled === true;
     el('vis-policy').value = settings.visibilityPolicy;
     el('size-pct').value = String(settings.sizePct);
+    var artOpacity = Math.round((Number(settings.art && settings.art.opacity) || 1) * 100);
+    el('art-opacity').value = String(Math.max(30, Math.min(100, artOpacity)));
 
     el('bob-px').value = String(settings.motion.bobPx);
     el('bob-sec').value = String(settings.motion.bobSec);
@@ -814,9 +1008,12 @@
 
     el('click-speak').checked = settings.behavior.clickSpeak === true;
     el('status-bubble').checked = settings.behavior.statusBubble !== false;
+    el('status-lines').value = String(settings.behavior.statusLines || 2);
+    el('working-sec').value = String(settings.behavior.workingSec === 0 ? 0 : (settings.behavior.workingSec || 300));
     el('edge-hide').checked = settings.behavior.edgeHide !== false;
     el('edge-snap').checked = settings.behavior.edgeSnap !== false;
     el('fling-enabled').checked = settings.behavior.fling !== false;
+    el('task-alert').checked = settings.behavior.taskAlert === true;
     el('outline-enabled').checked = !!(settings.art && settings.art.outline);
     el('cape-enabled').checked = !(settings.cape && settings.cape.enabled === false);
     var custom = {};
@@ -892,12 +1089,27 @@
     node.textContent = base + edge + snaps;
   }
 
+  var OVERLAY_ERROR_HINTS = {
+    OVERLAY_NOT_AUTHORIZED: '未授权：请在插件详情开启浮层授权',
+    OVERLAY_SYSTEM_PERMISSION_MISSING: '缺少系统悬浮窗权限',
+    OVERLAY_TIMEOUT: '宿主浮层服务无响应，稍后自动重试',
+    HOST_ERROR: '宿主暂不可用，稍后自动重试'
+  };
+
+  // 插件进程起不来时设置页还能打开，但拿不到任何设置，只能先提示装容器
+  var READ_ERROR_HINTS = {
+    PLUGIN_RUNTIME_UNAVAILABLE: '无法显示本体：请先安装并初始化容器'
+  };
+
   function renderDiag(overlayInfo, metrics, bubbleBox) {
     if (overlayInfo === undefined || overlayInfo === null) return;
     el('diag-overlay').textContent = overlayInfo.petId
       ? '本体 ' + overlayInfo.petId + (overlayInfo.bubbleId ? ' / 气泡 ' + overlayInfo.bubbleId : '')
       : '未创建';
-    el('diag-error').textContent = overlayInfo.lastError ? String(overlayInfo.lastError) : '无';
+    var code = overlayInfo.lastError ? String(overlayInfo.lastError) : '';
+    el('diag-error').textContent = code.length > 0
+      ? (OVERLAY_ERROR_HINTS[code] ? OVERLAY_ERROR_HINTS[code] + '（' + code + '）' : code)
+      : '无';
     renderBubblePos(bubbleBox);
   }
 
@@ -907,6 +1119,60 @@
     node.textContent = box
       ? box.x + ', ' + box.y + '（' + box.width + '×' + box.height + '）'
       : '未获取（显示气泡后更新）';
+  }
+
+  function formatClock(at) {
+    if (!at) return '--:--:--';
+    var d = new Date(at);
+    if (isNaN(d.getTime())) return String(at).slice(11, 19) || '--:--:--';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  function summarizeEvent(entry) {
+    if (!entry || typeof entry !== 'object') return '';
+    if (typeof entry.text === 'string' && entry.text) return entry.text;
+    if (typeof entry.durationMs === 'number' || typeof entry.measuredMs === 'number') {
+      return '宿主时长 ' + (entry.durationMs === undefined ? '空' : entry.durationMs + 'ms') + ' / 本地实测 ' + (entry.measuredMs === undefined ? '空' : entry.measuredMs + 'ms');
+    }
+    if (typeof entry.toolName === 'string' && entry.toolName) return entry.toolName;
+    if (typeof entry.status === 'string' && entry.status) return entry.status;
+    if (typeof entry.error === 'string' && entry.error) return entry.error;
+    try {
+      return JSON.stringify(entry).slice(0, 60);
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function renderTimeline(log) {
+    var node = el('status-timeline');
+    if (node === null) return;
+    node.textContent = '';
+    var list = Array.isArray(log) ? log.slice().reverse() : [];
+    if (list.length === 0) {
+      var empty = document.createElement('li');
+      empty.className = 'empty';
+      empty.textContent = '暂无事件';
+      node.appendChild(empty);
+      return;
+    }
+    list.slice(0, 50).forEach(function (entry) {
+      var li = document.createElement('li');
+      var time = document.createElement('span');
+      time.className = 'tl-time';
+      time.textContent = formatClock(entry && entry.at);
+      var kind = document.createElement('span');
+      kind.className = 'tl-kind';
+      kind.textContent = String((entry && entry.kind) || '');
+      var text = document.createElement('span');
+      text.className = 'tl-text';
+      text.textContent = summarizeEvent(entry);
+      li.appendChild(time);
+      li.appendChild(kind);
+      li.appendChild(text);
+      node.appendChild(li);
+    });
   }
 
   async function save() {
@@ -953,14 +1219,14 @@
     });
   });
 
-  ['en-enabled', 'vis-policy', 'click-speak', 'status-bubble', 'edge-hide', 'edge-snap', 'fling-enabled', 'whisper-enabled', 'whisper-sec', 'sleep-enabled', 'greet-enabled', 'outline-enabled', 'cape-enabled', 'half-eye', 'scan', 'perf-grain', 'perf-glow', 'perf-glitch', 'bubble-bold', 'bubble-outline'].forEach(function (id) {
+  ['en-enabled', 'vis-policy', 'click-speak', 'status-bubble', 'edge-hide', 'edge-snap', 'fling-enabled', 'task-alert', 'whisper-enabled', 'whisper-sec', 'sleep-enabled', 'greet-enabled', 'outline-enabled', 'cape-enabled', 'half-eye', 'scan', 'perf-grain', 'perf-glow', 'perf-glitch', 'bubble-bold', 'bubble-outline'].forEach(function (id) {
     el(id).addEventListener('change', scheduleSave);
   });
 
 
   var GROUP_DEFAULTS = {
     display: { enabled: true, visibilityPolicy: 'always', sizePct: 35 },
-    appearance: { sizePct: 35, palette: 'gem', alertPalette: 'crimson', outline: false },
+    appearance: { sizePct: 35, palette: 'gem', alertPalette: 'crimson', outline: false, opacity: 100 },
     bubble: {
       sizePct: 70,
       fontPx: 11.5,
@@ -970,7 +1236,8 @@
       color: 'gem',
       alertColor: 'crimson',
       textColor: 'ink',
-      outline: false
+      outline: false,
+      statusLines: 2
     },
     behavior: {
       bobPx: 6,
@@ -986,6 +1253,7 @@
       fling: true,
       edgeSnap: true,
       edgeHide: true,
+      taskAlert: false,
       whisper: false,
       intervalSec: 60,
       sleep: true,
@@ -1011,6 +1279,7 @@
       renderPalettes();
       renderBodies();
       el('size-pct').value = String(currentBody === 'paimon' ? 50 : defaults.sizePct);
+      el('art-opacity').value = String(defaults.opacity);
       el('outline-enabled').checked = defaults.outline;
     } else if (key === 'bubble') {
       el('bubble-size').value = String(defaults.sizePct);
@@ -1022,6 +1291,8 @@
       currentBubbleColor = defaults.color;
       currentBubbleAlert = defaults.alertColor;
       currentTextColor = defaults.textColor;
+      el('status-lines').value = String(defaults.statusLines);
+      el('working-sec').value = String(defaults.workingSec === 0 ? 0 : (defaults.workingSec || 300));
       renderPalettes();
     } else if (key === 'behavior') {
       el('bob-px').value = String(defaults.bobPx);
@@ -1035,6 +1306,7 @@
       el('status-bubble').checked = defaults.statusBubble;
       el('greet-enabled').checked = defaults.greet;
       el('fling-enabled').checked = defaults.fling;
+      el('task-alert').checked = defaults.taskAlert;
       el('edge-snap').checked = defaults.edgeSnap;
       el('edge-hide').checked = defaults.edgeHide;
       el('whisper-enabled').checked = defaults.whisper;
@@ -1051,9 +1323,37 @@
     save();
   }
 
+  function confirmDanger(button, armedText, run) {
+    if (button._dangerArmed === true) {
+      button._dangerArmed = false;
+      if (button._dangerTimer !== null) {
+        clearTimeout(button._dangerTimer);
+        button._dangerTimer = null;
+      }
+      button.classList.remove('danger-armed');
+      button.textContent = button._dangerLabel;
+      run();
+      return;
+    }
+    button._dangerArmed = true;
+    button._dangerLabel = button.textContent;
+    button.classList.add('danger-armed');
+    button.textContent = armedText;
+    if (button._dangerTimer !== null) clearTimeout(button._dangerTimer);
+    button._dangerTimer = setTimeout(function () {
+      button._dangerTimer = null;
+      if (button._dangerArmed !== true) return;
+      button._dangerArmed = false;
+      button.classList.remove('danger-armed');
+      button.textContent = button._dangerLabel;
+    }, 4000);
+  }
+
   Array.prototype.forEach.call(document.querySelectorAll('[data-reset]'), function (button) {
     button.addEventListener('click', function () {
-      resetGroup(button.getAttribute('data-reset'));
+      confirmDanger(button, '再点一次确认', function () {
+        resetGroup(button.getAttribute('data-reset'));
+      });
     });
   });
 
@@ -1107,6 +1407,7 @@
       if (data && data.settings) fill(data.settings);
       renderDiag(data ? data.overlay : null, data ? data.metrics : null, data ? data.bubbleBox : null);
       renderPos(data ? data.petPos : null, data ? data.petBox : null, data ? data.petEdge : null, data ? data.snapCount : 0);
+      renderTimeline(data ? data.statusLog : null);
       flash('已刷新');
     } catch (error) {
       flash('刷新失败');
@@ -1124,6 +1425,7 @@
       if (data && data.settings) fill(data.settings);
       renderDiag(data ? data.overlay : null, data ? data.metrics : null, data ? data.bubbleBox : null);
       renderPos(data ? data.petPos : null, data ? data.petBox : null, data ? data.petEdge : null, data ? data.snapCount : 0);
+      renderTimeline(data ? data.statusLog : null);
       flash(rebuilt && rebuilt.ok ? '已重建悬浮窗' : '重建失败');
     } catch (error) {
       flash('重建失败');
@@ -1401,6 +1703,80 @@
     });
   }
 
+  var themeToggle = document.getElementById('theme-toggle');
+  var themeSwitching = false;
+  var scrollLocked = false;
+  var blockScroll = function (event) {
+    event.preventDefault();
+  };
+  function lockPageScroll() {
+    if (scrollLocked) return;
+    scrollLocked = true;
+    themeRoot.classList.add('theme-switching');
+    window.addEventListener('touchmove', blockScroll, { passive: false });
+    window.addEventListener('wheel', blockScroll, { passive: false });
+  }
+  function unlockPageScroll() {
+    if (!scrollLocked) return;
+    scrollLocked = false;
+    themeRoot.classList.remove('theme-switching');
+    window.removeEventListener('touchmove', blockScroll, { passive: false });
+    window.removeEventListener('wheel', blockScroll, { passive: false });
+  }
+  if (themeToggle !== null) {
+    themeToggle.addEventListener('click', function (event) {
+      event.stopPropagation();
+      if (themeSwitching) return;
+      themeSwitching = true;
+      var next = currentTheme() === 'dark' ? 'light' : 'dark';
+      revealTheme(next);
+      try {
+        window.localStorage.setItem(THEME_KEY, next);
+      } catch (error) {}
+      debugLog('theme.toggle', { theme: next });
+      setTimeout(function () {
+        themeSwitching = false;
+      }, 3600);
+      setTimeout(unlockPageScroll, 4200);
+    });
+  }
+
+  function revealTheme(next) {
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || typeof document.startViewTransition !== 'function') {
+      applyTheme(next);
+      return;
+    }
+    var rect = themeToggle.getBoundingClientRect();
+    var x = rect.left + rect.width / 2;
+    var y = rect.top + rect.height / 2;
+    // 圆越过最远屏幕角后继续扩到两倍距离，实心边界同步推到 50%，收尾时整屏实心
+    var reach = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) * 2 + 16);
+    themeRoot.style.setProperty('--reveal-x', x + 'px');
+    themeRoot.style.setProperty('--reveal-y', y + 'px');
+    themeRoot.style.setProperty('--reveal-end', reach + 'px');
+    var clean = function () {
+      themeRoot.style.removeProperty('--reveal-x');
+      themeRoot.style.removeProperty('--reveal-y');
+      themeRoot.style.removeProperty('--reveal-end');
+    };
+    lockPageScroll();
+    try {
+      var transition = document.startViewTransition(function () {
+        applyTheme(next);
+      });
+      var done = function () {
+        clean();
+        unlockPageScroll();
+      };
+      transition.finished.then(done, done);
+    } catch (error) {
+      applyTheme(next);
+      clean();
+      unlockPageScroll();
+    }
+  }
+
   if (searchClear !== null) {
     searchClear.addEventListener('click', function () {
       if (settingsSearchInput === null) return;
@@ -1500,6 +1876,7 @@
       var data = await api.invoke('config.get', {});
       toolDefaults = data.toolDefaults || {};
       toolItems = Array.isArray(data.toolItems) ? data.toolItems : [];
+      currentLineProgress = data.lineProgress || {};
       buildLineSets(
         data.lineDefaults,
         (data.settings && data.settings.lineSets) || {},
@@ -1508,8 +1885,32 @@
       fill(data.settings);
       renderDiag(data.overlay, data.metrics, data.bubbleBox);
       renderPos(data.petPos, data.petBox, data.petEdge, data.snapCount);
+      renderTimeline(data.statusLog);
     } catch (error) {
-      el('saved').textContent = '无法读取设置';
+      var reason = '';
+      if (typeof error === 'string') reason = error;
+      else if (error !== null && typeof error === 'object') reason = String(error.code || error.message || '');
+      var hint = READ_ERROR_HINTS[reason];
+      el('saved').textContent = hint !== undefined
+        ? hint + '（' + reason + '）'
+        : reason.length > 0 ? '无法读取设置：' + reason.slice(0, 60) : '无法读取设置';
     }
   })();
+
+  setInterval(function () {
+    if (api === undefined || typeof api.invoke !== 'function') return;
+    if (document.hidden) return;
+    api.invoke('config.progress', {}).then(function (res) {
+      if (!res || !res.lineProgress) return;
+      currentLineProgress = res.lineProgress;
+      Array.prototype.forEach.call(document.querySelectorAll('#line-sets details[data-category]'), function (details) {
+        var node = details.querySelector('.line-progress');
+        if (node === null) return;
+        var key = details.getAttribute('data-category');
+        var info = currentLineProgress[key];
+        var seen = info && typeof info.seen === 'number' ? info.seen : 0;
+        node.textContent = seen + '/' + lineValues(details).length;
+      });
+    }).catch(function () {});
+  }, 2500);
 })();

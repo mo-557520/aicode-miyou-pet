@@ -29,9 +29,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../../plugins/dependencies/mo-557.aicode-fairy-pet/d4fc23bb748299936b69ae418f840381804a75a603a08b8b25441149e66bffe9/node_modules/@jieapi/plugin-sdk/dist/index.js
+// ../sdk010/node_modules/@jieapi/plugin-sdk/dist/index.js
 var require_dist = __commonJS({
-  "../../plugins/dependencies/mo-557.aicode-fairy-pet/d4fc23bb748299936b69ae418f840381804a75a603a08b8b25441149e66bffe9/node_modules/@jieapi/plugin-sdk/dist/index.js"(exports2) {
+  "../sdk010/node_modules/@jieapi/plugin-sdk/dist/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.hostCall = hostCall4;
@@ -40,7 +40,7 @@ var require_dist = __commonJS({
     exports2.definePlugin = definePlugin2;
     var readline_1 = require("readline");
     var SUPPORTED_METHODS = /* @__PURE__ */ new Set(["tool.invoke", "hook.invoke", "ui.invoke"]);
-    var pending = /* @__PURE__ */ new Map();
+    var pending2 = /* @__PURE__ */ new Map();
     var hostSeq = 0;
     var started = false;
     function send(message) {
@@ -56,7 +56,7 @@ var require_dist = __commonJS({
     function hostCall4(method, params) {
       const id = "host-" + ++hostSeq;
       return new Promise((resolve, reject) => {
-        pending.set(id, {
+        pending2.set(id, {
           resolve: (value) => resolve(value),
           reject
         });
@@ -91,10 +91,10 @@ var require_dist = __commonJS({
     }
     function handleResponse(message) {
       const id = String(message.id);
-      const waiter = pending.get(id);
+      const waiter = pending2.get(id);
       if (!waiter)
         return;
-      pending.delete(id);
+      pending2.delete(id);
       if (message.error) {
         const error = new Error(message.error.message || "host error");
         error.code = message.error.code || "HOST_ERROR";
@@ -130,7 +130,7 @@ var require_dist = __commonJS({
   }
 });
 
-// src/main.mjs
+// ../.aicode/plugin-dev/dsh-fairy/src/main.mjs
 var main_exports = {};
 __export(main_exports, {
   pickFor: () => pickFor
@@ -138,10 +138,10 @@ __export(main_exports, {
 module.exports = __toCommonJS(main_exports);
 var import_plugin_sdk3 = __toESM(require_dist(), 1);
 
-// src/settings.mjs
+// ../.aicode/plugin-dev/dsh-fairy/src/settings.mjs
 var import_plugin_sdk = __toESM(require_dist(), 1);
 
-// src/toolLabels.mjs
+// ../.aicode/plugin-dev/dsh-fairy/src/toolLabels.mjs
 var DEFAULT_TOOL_LABELS = {
   readFile: "正在读取文件",
   writeFile: "正在写入文件",
@@ -197,7 +197,7 @@ var TOOL_LABEL_ITEMS = [
   ["fallback", "未知工具"]
 ];
 
-// src/lines.mjs
+// ../.aicode/plugin-dev/dsh-fairy/src/lines.mjs
 var LINES = {
   boot: [
     "备注：上线。今日建议：先处理最丑的那段代码。",
@@ -5511,7 +5511,7 @@ function linesFor(body) {
   return body === "paimon" ? LINES_PAIMON : Object.assign({}, LINES, LINES_EXTRA);
 }
 
-// src/legacyLines.mjs
+// ../.aicode/plugin-dev/dsh-fairy/src/legacyLines.mjs
 var LEGACY_TAP = {
   "fairy": [
     "检测到点击。可惜没有奖励。本系统不发放。",
@@ -5561,7 +5561,7 @@ var LEGACY_TAP = {
   ]
 };
 
-// src/settings.mjs
+// ../.aicode/plugin-dev/dsh-fairy/src/settings.mjs
 var SETTINGS_PATH = "data://settings.json";
 var SIZE_BASE = { width: 204, height: 196 };
 var CONTENT_BASE = { width: 156, height: 140 };
@@ -5584,6 +5584,7 @@ var bubbleDims = (pct = DEFAULT_BUBBLE.sizePct) => ({
 });
 var PALETTE_IDS = ["gem", "sakura", "celadon", "amber", "mono", "crimson"];
 var TEXT_COLOR_IDS = ["ink", "blue", "violet", "green", "orange", "red"];
+var STATE_COLOR_IDS = ["red", "orange", "yellow", "green", "blue", "indigo", "purple"];
 var BODY_IDS = ["fairy", "paimon"];
 var VISIBILITY_POLICIES = ["always", "foreground", "background"];
 var obj = (value) => value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
@@ -5594,12 +5595,18 @@ function defaultShared() {
     behavior: {
       clickSpeak: true,
       statusBubble: true,
+      // 状态气泡动作区总行数（当前状态 + 之前动作），1–5
+      statusLines: 2,
       timerBubble: false,
+      // 完成 / 出错时给强提醒（出错持续红、完成短闪）
+      taskAlert: false,
       edgeHide: true,
       fling: true,
       lockPos: false,
       // 松手后是否自动吸附到屏幕边缘
-      edgeSnap: true
+      edgeSnap: true,
+      // 工作陪聊间隔（秒）：AI 连续工作时多久冒一句；0 关闭
+      workingSec: 300
     },
     whisper: { enabled: false, intervalSec: 60 },
     sleep: { enabled: true, afterMin: 10 },
@@ -5631,7 +5638,9 @@ function defaultProfile(body) {
     // 单击台词默认取本体自己的内置池
     behavior: { lines: linesFor(paimon ? "paimon" : "fairy").tap.slice() },
     // 分类台词覆盖：键为场景 id，缺省时使用本体内置台词库
-    lineSets: {}
+    lineSets: {},
+    // 状态类每句的颜色 / 加粗覆盖：键为状态类 id
+    lineStyles: {}
   };
 }
 function flatten(shared, profile, body) {
@@ -5651,6 +5660,7 @@ function flatten(shared, profile, body) {
     art: { ...shared.art, ...profile.art },
     bubble: { ...shared.bubble },
     lineSets: profile.lineSets,
+    lineStyles: profile.lineStyles,
     toolLabels: shared.toolLabels,
     performance: { ...profile.performance },
     cape: { ...profile.cape },
@@ -5673,8 +5683,20 @@ function normalizeLineSets(value) {
     const arr = value[key];
     if (typeof key !== "string" || key.length === 0 || key.length > 40) continue;
     if (!Array.isArray(arr)) continue;
-    const lines = arr.filter((line) => typeof line === "string").map((line) => line.trim()).filter((line) => line.length > 0 && line.length <= 200).slice(0, 50);
-    if (lines.length > 0) out[key] = lines;
+    const lines = arr.filter((line) => typeof line === "string").map((line) => line.trim()).filter((line) => line.length > 0 && line.length <= 200).slice(0, 200);
+    out[key] = lines;
+  }
+  return out;
+}
+function normalizeLineStyles(value) {
+  const out = {};
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return out;
+  for (const key of Object.keys(value)) {
+    const item = value[key];
+    if (item === null || typeof item !== "object" || Array.isArray(item)) continue;
+    const color = STATE_COLOR_IDS.indexOf(item.color) >= 0 ? item.color : "";
+    const bold = item.bold === true;
+    if (color.length > 0 || bold) out[key] = { color, bold };
   }
   return out;
 }
@@ -5692,7 +5714,7 @@ function normalizeToolLabels(value) {
 }
 function normalizeLines(value, fallbackLines) {
   if (!Array.isArray(value)) return fallbackLines.slice();
-  const lines = value.filter((line) => typeof line === "string").map((line) => line.trim()).filter((line) => line.length > 0 && line.length <= 200).slice(0, 50);
+  const lines = value.filter((line) => typeof line === "string").map((line) => line.trim()).filter((line) => line.length > 0 && line.length <= 200).slice(0, 200);
   return lines.length > 0 ? lines : fallbackLines.slice();
 }
 var LEGACY_LINE_COUNT = 10;
@@ -5724,11 +5746,17 @@ function normalizeShared(raw) {
     behavior: {
       clickSpeak: bool(behavior.clickSpeak, defaults.behavior.clickSpeak),
       statusBubble: bool(behavior.statusBubble, defaults.behavior.statusBubble),
+      statusLines: Math.round(num(behavior.statusLines, 1, 5, defaults.behavior.statusLines)),
       timerBubble: bool(behavior.timerBubble, defaults.behavior.timerBubble),
+      taskAlert: bool(behavior.taskAlert, defaults.behavior.taskAlert),
       edgeHide: bool(behavior.edgeHide, defaults.behavior.edgeHide),
       fling: bool(behavior.fling, defaults.behavior.fling),
       lockPos: bool(behavior.lockPos, defaults.behavior.lockPos),
-      edgeSnap: bool(behavior.edgeSnap, defaults.behavior.edgeSnap)
+      edgeSnap: bool(behavior.edgeSnap, defaults.behavior.edgeSnap),
+      workingSec: (() => {
+        const sec = Math.round(num(behavior.workingSec, 0, 300, defaults.behavior.workingSec));
+        return sec > 0 && sec < 30 ? 30 : sec;
+      })()
     },
     whisper: {
       enabled: bool(whisper.enabled, defaults.whisper.enabled),
@@ -5820,7 +5848,8 @@ function normalizeProfile(raw, body) {
     art: { outline: bool(obj(input.art).outline, defaults.art.outline) },
     cape: { enabled: bool(obj(input.cape).enabled, defaults.cape.enabled) },
     alertPalette: pick(input.alertPalette, PALETTE_IDS, defaults.alertPalette),
-    lineSets: normalizeLineSets(input.lineSets)
+    lineSets: normalizeLineSets(input.lineSets),
+    lineStyles: normalizeLineStyles(input.lineStyles)
   };
 }
 function invalidate() {
@@ -5904,7 +5933,7 @@ async function resetAll() {
   return persist({ body: loaded.body, shared: normalizeShared(null), profiles });
 }
 
-// src/voice.mjs
+// ../.aicode/plugin-dev/dsh-fairy/src/voice.mjs
 var FAIRY = {
   approval: "主人，有一项操作等你确认",
   cancelled: "已取消 · 用时 {elapsed}",
@@ -5914,6 +5943,7 @@ var FAIRY = {
   timerCancelled: "计时已取消。",
   timerStarted: "计时 {label}。到点我叫您。",
   timerZero: "计时已取消。",
+  timerExtended: "多计 {label}。",
   countdown: "倒计时 {time}",
   countdownPaused: "倒计时 {time}（已暂停）",
   palette: "配色：{name}",
@@ -5923,6 +5953,7 @@ var FAIRY = {
   hidden: "桌宠已隐藏。",
   saved: "设置已保存。",
   ackLater: "知道了。下次我会提前一点叫您。",
+  taskErrorCleared: "好，我看过了。",
   noSession: "没有找到会话。",
   stopRequested: "已请求停止当前会话的轮次。",
   stopFailed: "停止失败：{error}"
@@ -5936,6 +5967,7 @@ var PAIMON = {
   timerCancelled: "计时取消咯。",
   timerStarted: "派蒙计时 {label}，到点喊你！",
   timerZero: "唔，时间是零，派蒙不启动啦。",
+  timerExtended: "派蒙帮你多计 {label}。",
   countdown: "倒计时 {time}",
   countdownPaused: "倒计时 {time}（暂停中）",
   palette: "换成{name}啦！",
@@ -5945,6 +5977,7 @@ var PAIMON = {
   hidden: "派蒙先躲起来。",
   saved: "设置存好啦！",
   ackLater: "知道啦，派蒙下次早点叫你。",
+  taskErrorCleared: "派蒙知道啦，不闹咯。",
   noSession: "唔，没找到会话。",
   stopRequested: "派蒙去喊停了！",
   stopFailed: "唔，停不下来：{error}"
@@ -5953,7 +5986,7 @@ function voiceFor(body) {
   return body === "paimon" ? PAIMON : FAIRY;
 }
 
-// plugin.json
+// ../.aicode/plugin-dev/dsh-fairy/plugin.json
 var plugin_default = {
   manifestVersion: 1,
   id: "mo-557.aicode-miyou-pet",
@@ -5961,7 +5994,7 @@ var plugin_default = {
     default: "Miyou Pet",
     "zh-CN": "米游桌宠"
   },
-  version: "0.13.1",
+  version: "0.13.2",
   publisher: "mo-557",
   repository: "https://github.com/mo-557520/aicode-miyou-pet",
   description: {
@@ -6159,10 +6192,11 @@ var plugin_default = {
   }
 };
 
-// src/overlay.mjs
+// ../.aicode/plugin-dev/dsh-fairy/src/overlay.mjs
 var import_plugin_sdk2 = __toESM(require_dist(), 1);
 var ids = { pet: null, bubble: null, chat: null };
 var boxes = { pet: null, bubble: null, chat: null };
+var pending = { pet: null, bubble: null, chat: null };
 var lastError = null;
 function status() {
   return { petId: ids.pet, bubbleId: ids.bubble, chatId: ids.chat, lastError };
@@ -6186,15 +6220,43 @@ function describe(error) {
   if (error.message) return String(error.message);
   return String(error);
 }
+var CREATE_TIMEOUT_MS = 3e3;
+function withTimeout(promise, ms, code) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error(code), { code })), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
 async function createSurface(surface, size, settings) {
   if (ids[surface] !== null) return { ok: true, overlayId: ids[surface], created: false };
-  try {
-    const created = await (0, import_plugin_sdk2.hostCall)("host.overlay.create", {
-      surface,
-      width: size.width,
-      height: size.height,
-      visibilityPolicy: settings.visibilityPolicy
+  if (pending[surface] === null) {
+    pending[surface] = createSurfaceOnce(surface, size, settings).finally(() => {
+      pending[surface] = null;
     });
+  }
+  return pending[surface];
+}
+async function createSurfaceOnce(surface, size, settings) {
+  try {
+    const created = await withTimeout(
+      (0, import_plugin_sdk2.hostCall)("host.overlay.create", {
+        surface,
+        width: size.width,
+        height: size.height,
+        visibilityPolicy: settings.visibilityPolicy
+      }),
+      CREATE_TIMEOUT_MS,
+      "OVERLAY_TIMEOUT"
+    );
     ids[surface] = created && created.overlayId ? created.overlayId : null;
     rememberBox(surface, created, size);
     lastError = ids[surface] === null ? "OVERLAY_NO_ID" : null;
@@ -6202,6 +6264,11 @@ async function createSurface(surface, size, settings) {
   } catch (error) {
     ids[surface] = null;
     lastError = describe(error);
+    if (lastError === "OVERLAY_TIMEOUT") {
+      setTimeout(() => {
+        if (ids[surface] === null) void closeSurface(surface);
+      }, 2e3);
+    }
     return { ok: false, overlayId: null, error: lastError };
   }
 }
@@ -6318,7 +6385,7 @@ async function recreate(settings) {
   return result;
 }
 
-// src/main.mjs
+// ../.aicode/plugin-dev/dsh-fairy/src/main.mjs
 var PLUGIN_VERSION = plugin_default.version;
 var busy = false;
 var holdTimer = null;
@@ -6351,16 +6418,29 @@ var requestStartedAt = 0;
 var lastRequestElapsed = "0 秒";
 var runToolCount = 0;
 var runPhase = "";
+var activeStateCategory = "";
 var retryCount = 0;
 var retryLabel = "";
 var statusTicker = null;
 var activeTools = /* @__PURE__ */ new Map();
-var prevActionLine = "";
+var prevActionLines = [];
 var lastThinkingBody = "";
-var TOOL_HISTORY_DIVIDER = "——";
+var TOOL_HISTORY_DIVIDER = "执行中▾";
+var PREV_ACTION_MAX = 5;
+function pushPrevAction(line) {
+  const text = typeof line === "string" ? line.trim() : "";
+  if (text.length === 0) return;
+  if (prevActionLines[prevActionLines.length - 1] === text) return;
+  prevActionLines.push(text);
+  if (prevActionLines.length > PREV_ACTION_MAX) {
+    prevActionLines.splice(0, prevActionLines.length - PREV_ACTION_MAX);
+  }
+}
 var currentMode = "";
 var sessionId = "";
 var waitingApproval = false;
+var approvalWaitAccum = 0;
+var approvalWaitSince = 0;
 var voice = () => voiceFor(activeBody());
 var MODE_LINES = { BUILD: "Build（构建模式）", PLAN: "Plan（计划模式）", AUTO: "Auto（自动模式）" };
 var statusLog = [];
@@ -6407,7 +6487,6 @@ var TYPE_MS_PER_CHAR = 45;
 var TAP_MERGE_MS = 240;
 var GREET_COOLDOWN_MS = 30 * 1e3;
 var IDLE_MINUTES = 30;
-var WORKING_MINUTES = 5;
 var WHISPER_SECONDS_DEFAULT = 60;
 var CASUAL_LINE_CATEGORIES = /* @__PURE__ */ new Set(["random", "morning", "evening", "late_night"]);
 var lastActivity = Date.now();
@@ -6497,6 +6576,16 @@ function pickFromPool(key, pool) {
   }
   return pool[bag.order[bag.index++]];
 }
+function lineProgressFor(settings) {
+  const body = settings && settings.body === "paimon" ? "paimon" : "fairy";
+  const out = {};
+  const prefix = body + ":";
+  lineBags.forEach(function(bag, key) {
+    if (key.indexOf(prefix) !== 0) return;
+    out[key.slice(prefix.length)] = { seen: bag.index, total: bag.order.length };
+  });
+  return out;
+}
 function tapPool(settings) {
   const custom = settings && settings.lineSets ? settings.lineSets.tap : null;
   if (Array.isArray(custom) && custom.length > 0) return custom;
@@ -6571,12 +6660,15 @@ async function syncWhisper() {
     void sayFromPool("random", 3e3);
   }, Math.max(1e3, Math.round(intervalMs / 2)));
 }
-function startWorkingLoop() {
+async function startWorkingLoop() {
   stopWorkingLoop();
+  const settings = await read();
+  const sec = Number(settings.behavior ? settings.behavior.workingSec : 0);
+  if (!(sec > 0)) return;
   workingTimer = setInterval(() => {
     if (!busy) return;
     void sayFromPool("working", 3e3);
-  }, WORKING_MINUTES * 60 * 1e3);
+  }, sec * 1e3);
 }
 function stopWorkingLoop() {
   if (workingTimer !== null) {
@@ -6704,12 +6796,22 @@ function noteHttpAttempt(payload) {
   });
   httpRetryAt = now;
 }
+function formatSeconds(value) {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+function pickDuration(args) {
+  if (!args || typeof args !== "object") return NaN;
+  if (typeof args.durationMs === "number") return args.durationMs;
+  const nested = args.payload || args.data;
+  return nested && typeof nested.durationMs === "number" ? nested.durationMs : NaN;
+}
 function formatElapsed(ms) {
-  const total = Math.max(0, Math.floor(ms / 1e3));
-  if (total < 60) return total + " 秒";
+  const total = Math.max(0, ms / 1e3);
+  if (total < 60) return formatSeconds(total) + " 秒";
   const minutes = Math.floor(total / 60);
-  const seconds = total % 60;
-  return seconds === 0 ? minutes + " 分" : minutes + " 分 " + seconds + " 秒";
+  const seconds = total - minutes * 60;
+  return seconds === 0 ? minutes + " 分" : minutes + " 分 " + formatSeconds(seconds) + " 秒";
 }
 function fillTemplate(template, data) {
   const source = typeof template === "string" ? template : "";
@@ -6736,7 +6838,12 @@ function noteRunContext(args) {
   if (MODE_LINES[mode] !== void 0) currentMode = mode;
 }
 function thinkingElapsedText() {
-  if (requestStartedAt > 0) return formatElapsed(Date.now() - requestStartedAt);
+  if (requestStartedAt > 0) {
+    const now = Date.now();
+    const activeWait = waitingApproval && approvalWaitSince > 0 ? now - approvalWaitSince : 0;
+    const spent = Math.max(0, now - requestStartedAt - approvalWaitAccum - activeWait);
+    return formatElapsed(spent);
+  }
   return lastRequestElapsed;
 }
 function stripToolCount(text) {
@@ -6745,6 +6852,7 @@ function stripToolCount(text) {
 function runStateLine(settings) {
   let body = "";
   if (runPhase === "retry") {
+    activeStateCategory = "ws_retry";
     const elapsed = requestStartedAt > 0 ? thinkingElapsedText() : lastRequestElapsed;
     body = fillTemplate(stateTemplate("ws_retry", settings), {
       error: retryLabel,
@@ -6755,6 +6863,7 @@ function runStateLine(settings) {
     const tool = latestActiveTool();
     if (tool) {
       const category = runPhase === "waiting" ? "ws_waiting" : "ws_working";
+      activeStateCategory = category;
       body = stripToolCount(
         fillTemplate(stateTemplate(category, settings), { count: runToolCount, action: tool.action })
       );
@@ -6762,7 +6871,8 @@ function runStateLine(settings) {
     }
   }
   if (body === "") {
-    body = runPhase === "done" ? fillTemplate(stateTemplate("ws_result", settings), { elapsed: lastRequestElapsed }) : fillTemplate(stateTemplate("ws_thinking", settings), { elapsed: thinkingElapsedText() });
+    activeStateCategory = runPhase === "done" ? "ws_result" : "ws_thinking";
+    body = runPhase === "done" ? "" : fillTemplate(stateTemplate("ws_thinking", settings), { elapsed: thinkingElapsedText() });
   }
   if (runPhase === "thinking") lastThinkingBody = body;
   if (runStartedAt > 0) {
@@ -6772,9 +6882,14 @@ function runStateLine(settings) {
     lines.push("调用工具 " + runToolCount + " 次");
     lines.push(TOOL_HISTORY_DIVIDER);
     if (waitingApproval) {
+      activeStateCategory = "ws_waiting";
       lines.push(voice().approval);
     } else {
-      if (prevActionLine.length > 0) lines.push(prevActionLine);
+      const totalLines = Math.max(1, Math.min(5, Math.round(Number(settings.behavior.statusLines) || 2)));
+      const history = totalLines > 1 ? prevActionLines.slice(-(totalLines - 1)) : [];
+      history.forEach(function(line) {
+        lines.push(line);
+      });
       lines.push(body);
     }
     return lines.join("\n");
@@ -6819,16 +6934,23 @@ async function refreshApproval() {
     waitingApproval = false;
     return;
   }
-  let pending = false;
+  let pending2 = false;
   try {
     const res = await (0, import_plugin_sdk3.hostCall)("host.chat.listApprovals", { sessionId });
-    pending = !!(res && (res.tool || res.plan));
+    pending2 = !!(res && (res.tool || res.plan));
   } catch (error) {
-    pending = false;
+    pending2 = false;
   }
-  if (pending === waitingApproval) return;
-  waitingApproval = pending;
-  logStatus("approval", { waiting: pending, mode: currentMode });
+  if (pending2 === waitingApproval) return;
+  const now = Date.now();
+  if (pending2) {
+    approvalWaitSince = now;
+  } else if (approvalWaitSince > 0) {
+    approvalWaitAccum += now - approvalWaitSince;
+    approvalWaitSince = 0;
+  }
+  waitingApproval = pending2;
+  logStatus("approval", { waiting: pending2, mode: currentMode });
   const settings = await read();
   await pushStatus(runStateLine(settings), 0);
 }
@@ -6894,11 +7016,16 @@ async function scheduleHold() {
 async function syncEnabled() {
   const settings = await read();
   if (!settings.enabled) {
+    cancelPetRetry();
     await hideBubble();
     await closeAll();
+    writeStatusFile({ sizePct: settings.sizePct });
     return { ok: true, visible: false };
   }
   const result = await ensure(settings);
+  writeStatusFile({ sizePct: settings.sizePct });
+  if (result.ok) cancelPetRetry();
+  else schedulePetRetry(true, result.error === "OVERLAY_TIMEOUT" ? 5e3 : 0);
   return { ok: result.ok, visible: result.ok, error: result.error };
 }
 async function applyVisibility(next) {
@@ -6914,6 +7041,8 @@ var timerBubbleTimer = null;
 var timerBubbleShowing = false;
 var alertPending = false;
 var timerAlertActive = false;
+var taskAlertActive = false;
+var taskAlertKind = "";
 function runSnapshot() {
   const tool = latestActiveTool();
   return {
@@ -7049,6 +7178,27 @@ async function clearTimerAlert() {
   alertPending = false;
   await setTimerAlert(false);
   if (wasActive) await hideBubble();
+}
+async function setTaskAlert(kind, on) {
+  if (on) {
+    taskAlertActive = true;
+    taskAlertKind = kind;
+    if (kind === "error") {
+      await post({ type: "alert", ms: 0 });
+      await post({ type: "bubble.alert", on: true }, "bubble");
+    } else {
+      await post({ type: "alert", ms: 3e3 });
+    }
+  } else {
+    taskAlertActive = false;
+    taskAlertKind = "";
+    await post({ type: "alert", active: false });
+    await post({ type: "bubble.alert", on: false }, "bubble");
+  }
+}
+async function clearTaskAlert() {
+  if (!taskAlertActive) return;
+  await setTaskAlert("", false);
 }
 function armToolTimer(ms) {
   const duration = Math.max(0, Number(ms) || 0);
@@ -7229,14 +7379,19 @@ async function showBubble(text, mode, holdMs, token, warn, warnText) {
     const shown = await setVisible("bubble", true);
     if (shown.ok) bubbleVisible = true;
   }
+  const waitingTool = runPhase === "waiting" ? latestActiveTool() : null;
+  const waitingText = waitingTool && waitingTool.action ? waitingTool.action : "";
+  const stateStyle = mode === "state" && activeStateCategory && settings.lineStyles ? settings.lineStyles[activeStateCategory] : null;
   await post(
     {
       type: "bubble.show",
       text,
       warn: warn === true,
       warnText: typeof warnText === "string" && warnText.length > 0 ? warnText : voice().workWarn,
-      // 授权提示要标红加粗：页面按这句原文匹配，不依赖具体措辞
+      // 授权确认与等待选择提示要绿色加粗：页面按原文匹配，不依赖具体措辞
       approvalText: voice().approval,
+      waitingText,
+      stateStyle: stateStyle || null,
       mode,
       holdMs,
       pos: { x: pos.x, y: pos.y },
@@ -7436,18 +7591,92 @@ function writeStatusFile(extra) {
   }).catch(() => {
   });
 }
+var PET_RETRY_DELAYS = [800, 1600, 3200, 6400, 12e3, 2e4, 3e4];
+var petRetryTimer = null;
+var petRetryCount = 0;
+var petRetryGreet = false;
+var petRetryRunning = false;
+function cancelPetRetry() {
+  if (petRetryTimer !== null) {
+    clearTimeout(petRetryTimer);
+    petRetryTimer = null;
+  }
+  petRetryCount = 0;
+  petRetryGreet = false;
+}
+function schedulePetRetry(greet, minDelay) {
+  if (petRetryTimer !== null) return;
+  if (greet) petRetryGreet = true;
+  const base = PET_RETRY_DELAYS[Math.min(petRetryCount, PET_RETRY_DELAYS.length - 1)];
+  const delay = Math.max(base, minDelay || 0);
+  petRetryTimer = setTimeout(() => {
+    petRetryTimer = null;
+    void retryPetOverlay();
+  }, delay);
+}
+async function retryPetOverlay() {
+  if (petRetryRunning) return;
+  petRetryRunning = true;
+  try {
+    const settings = await read();
+    if (!settings.enabled) {
+      cancelPetRetry();
+      writeStatusFile({ sizePct: settings.sizePct });
+      return;
+    }
+    if (status().petId !== null) {
+      cancelPetRetry();
+      return;
+    }
+    petRetryCount += 1;
+    const result = await ensure(settings);
+    logStatus("overlay.retry", { attempt: petRetryCount, ok: result.ok, error: result.error || null });
+    writeStatusFile({ sizePct: settings.sizePct, retry: petRetryCount });
+    if (!result.ok) {
+      schedulePetRetry(false, result.error === "OVERLAY_TIMEOUT" ? 5e3 : 0);
+      return;
+    }
+    const greet = petRetryGreet;
+    cancelPetRetry();
+    await postSettings(settings);
+    await applyPetPalette();
+    await pushState();
+    if (greet) sayBootLine();
+  } finally {
+    petRetryRunning = false;
+  }
+}
+var initialized = false;
+async function initialize() {
+  if (initialized) return;
+  initialized = true;
+  startIdleLoop();
+  await syncWhisper();
+  void scheduleSleep();
+  const settings = await read();
+  await postSettings(settings);
+  if (settings.enabled && status().petId === null) schedulePetRetry(false);
+}
 (0, import_plugin_sdk3.definePlugin)({
   handlers: {
-    "hooks.boot": async () => {
-      logStatus("boot", { enabled: true });
+    "hooks.boot": async (args) => {
+      const appVersion = args && typeof args.appVersion === "string" ? args.appVersion : null;
+      initialized = true;
+      logStatus("boot", { enabled: true, appVersion });
       const settings = await read();
-      if (!settings.enabled) return { logs: ["fairy disabled in settings"] };
+      if (!settings.enabled) {
+        writeStatusFile({ sizePct: settings.sizePct, appVersion });
+        return { logs: ["fairy disabled in settings"] };
+      }
       await closeSurface("chat");
       await closeSurface("bubble");
       bubbleReady = false;
       bubbleVisible = false;
       chatVisible = false;
       const result = await ensure(settings);
+      writeStatusFile({ sizePct: settings.sizePct, bootAt: Date.now(), appVersion });
+      if (result.ok) cancelPetRetry();
+      else schedulePetRetry(true, result.error === "OVERLAY_TIMEOUT" ? 5e3 : 0);
       setTimeout(() => {
         if (!chatVisible) void closeSurface("chat");
       }, 2500);
@@ -7466,6 +7695,7 @@ function writeStatusFile(extra) {
       return result;
     },
     "hooks.disabled": async () => {
+      cancelPetRetry();
       clearHold();
       clearSayTimer();
       cancelTapBubbles();
@@ -7495,6 +7725,7 @@ function writeStatusFile(extra) {
       await hideBubble();
       await closeAll();
       bubbleReady = false;
+      writeStatusFile({});
       return { ok: true };
     },
     "hooks.httpBefore": async (args) => {
@@ -7525,13 +7756,15 @@ function writeStatusFile(extra) {
       httpRetryKey = "";
       httpRetryCount = 0;
       activeTools.clear();
-      prevActionLine = "";
+      prevActionLines = [];
       lastThinkingBody = "";
       waitingApproval = false;
+      approvalWaitAccum = 0;
+      approvalWaitSince = 0;
       runPhase = "thinking";
       startStatusTicker();
       await pushStatus(runStateLine(settings), 0);
-      startWorkingLoop();
+      void startWorkingLoop();
       return { ok: true };
     },
     "hooks.requestStarted": async (args) => {
@@ -7541,7 +7774,8 @@ function writeStatusFile(extra) {
       logStatus("request.started", { requestId: args && args.requestId });
       if (runStartedAt <= 0) runStartedAt = Date.now();
       requestStartedAt = Date.now();
-      if (runPhase === "done" && lastThinkingBody.length > 0) prevActionLine = lastThinkingBody;
+      approvalWaitAccum = 0;
+      approvalWaitSince = 0;
       activeTools.clear();
       runPhase = "thinking";
       void setRetryPalette(false);
@@ -7561,9 +7795,6 @@ function writeStatusFile(extra) {
       runToolCount += 1;
       const waiting = WAITING_TOOLS.indexOf(name) >= 0;
       const settings = await read();
-      const previousTool = latestActiveTool();
-      if (previousTool) prevActionLine = previousTool.action;
-      else if (lastThinkingBody.length > 0) prevActionLine = lastThinkingBody;
       activeTools.set(callId || "tool-" + runToolCount, {
         action: toolActionText(name, hint, settings.toolLabels),
         waiting
@@ -7615,9 +7846,10 @@ function writeStatusFile(extra) {
       if (!isMainScope(args)) return { ok: true };
       noteRunContext(args);
       const settings = await read();
-      const rawDuration = Number(args && args.durationMs);
+      const measuredMs = requestStartedAt > 0 ? Math.max(0, Date.now() - requestStartedAt - approvalWaitAccum - (waitingApproval && approvalWaitSince > 0 ? Date.now() - approvalWaitSince : 0)) : 0;
+      const rawDuration = pickDuration(args);
       lastRequestElapsed = formatElapsed(
-        Number.isFinite(rawDuration) && rawDuration >= 0 ? rawDuration : requestStartedAt > 0 ? Date.now() - requestStartedAt : 0
+        Number.isFinite(rawDuration) && rawDuration >= 0 ? rawDuration : measuredMs
       );
       requestStartedAt = 0;
       const status2 = typeof (args && args.status) === "string" ? args.status : "";
@@ -7626,7 +7858,7 @@ function writeStatusFile(extra) {
         errorCode: args && args.errorCode,
         stopReason: args && args.stopReason,
         durationMs: args && args.durationMs,
-        measuredMs: requestStartedAt > 0 ? Date.now() - requestStartedAt : 0,
+        measuredMs,
         inputTokens: args && args.inputTokens
       });
       if (status2 === "error") {
@@ -7648,6 +7880,8 @@ function writeStatusFile(extra) {
         void setRetryPalette(false);
         if (settings.behavior.statusBubble !== false && (runPhase === "thinking" || runPhase === "retry")) {
           runPhase = "done";
+          pushPrevAction(fillTemplate(stateTemplate("ws_result", settings), { elapsed: lastRequestElapsed }));
+          lastThinkingBody = "";
           await pushStatus(runStateLine(settings), 0);
         }
       }
@@ -7672,7 +7906,7 @@ function writeStatusFile(extra) {
         finished = activeTools.get(first);
         activeTools.delete(first);
       }
-      if (finished) prevActionLine = finished.action;
+      if (finished) pushPrevAction(finished.action);
       if (!busy) {
         runPhase = "";
         return { ok: true };
@@ -7700,6 +7934,7 @@ function writeStatusFile(extra) {
       const settings = await read();
       const total = formatElapsed(runStartedAt > 0 ? Date.now() - runStartedAt : 0);
       const line = status2 === "error" ? fillTemplate(stateTemplate("ws_error", settings), { elapsed: total }) : status2 === "cancelled" ? fillTemplate(voice().cancelled, { elapsed: total }) : fillTemplate(stateTemplate("ws_success", settings), { elapsed: total });
+      activeStateCategory = status2 === "error" ? "ws_error" : status2 === "cancelled" ? "" : "ws_success";
       runPhase = "";
       runStartedAt = 0;
       requestStartedAt = 0;
@@ -7709,13 +7944,17 @@ function writeStatusFile(extra) {
       retrySuppressed = true;
       void setRetryPalette(false);
       activeTools.clear();
-      prevActionLine = "";
+      prevActionLines = [];
       lastThinkingBody = "";
       waitingApproval = false;
       await pushStatus(line, 2600);
+      if (settings.behavior.taskAlert === true && status2 !== "cancelled") {
+        await setTaskAlert(status2 === "error" ? "error" : "done", true);
+      }
       return { ok: true };
     },
     "overlay.message": async (args) => {
+      void initialize();
       const payload = args && typeof args.payload === "object" && args.payload !== null ? args.payload : {};
       const type = typeof payload.type === "string" ? payload.type : "";
       if (type === "pet.ready" || type === "bubble.ready") {
@@ -7757,6 +7996,12 @@ function writeStatusFile(extra) {
           await clearTimerAlert();
           await hideBubble();
           await showSayLine(voice().ackLater, 2600, "state");
+          return { ok: true };
+        }
+        if (taskAlertActive && taskAlertKind === "error") {
+          await clearTaskAlert();
+          await hideBubble();
+          await showSayLine(voice().taskErrorCleared, 2600, "state");
           return { ok: true };
         }
         if (sleeping) {
@@ -7826,6 +8071,34 @@ function writeStatusFile(extra) {
           await pauseToolTimer();
         } else if (action === "resume") {
           await resumeToolTimer();
+        } else if (action === "extend") {
+          const secs = Number(payload.seconds) > 0 ? Number(payload.seconds) : 60;
+          if (toolTimerPaused) {
+            if (toolTimerRemainingMs > 0) toolTimerRemainingMs += secs * 1e3;
+          } else if (toolTimerEndsAt > 0) {
+            toolTimerEndsAt += secs * 1e3;
+            if (toolTimer !== null) clearTimeout(toolTimer);
+            toolTimer = setTimeout(onToolTimerDone, Math.max(0, toolTimerEndsAt - Date.now()));
+          } else {
+            return { ok: true };
+          }
+          const label = secs >= 3600 ? Math.floor(secs / 3600) + " 小时 " + Math.round(secs % 3600 / 60) + " 分钟" : secs >= 60 ? Math.round(secs / 60) + " 分钟" : secs + " 秒";
+          if (toolTimerPaused) {
+            if (timerBubbleShowing) {
+              await showStatusBubble(voice().countdownPaused.replace("{time}", timerText(toolTimerRemainingMs)), 0);
+            }
+          } else {
+            await syncTimerBubble();
+          }
+          await pushToolState(voice().timerExtended.replace("{label}", label));
+        } else if (action === "due") {
+          if (toolTimerPaused || toolTimerEndsAt > 0) {
+            if (toolTimer !== null) {
+              clearTimeout(toolTimer);
+              toolTimer = null;
+            }
+            onToolTimerDone();
+          }
         } else if (action === "cancel") {
           clearToolTimer();
           await pushToolState(voice().timerCancelled);
@@ -7848,6 +8121,41 @@ function writeStatusFile(extra) {
         await pushToolState(voice().palette.replace("{name}", PALETTE_NAMES[next]));
         void showSayLine(voice().palette.replace("{name}", PALETTE_NAMES[next]), 2e3, "state");
         return { ok: true };
+      }
+      if (type === "tool.body") {
+        touch();
+        await wakeForTool();
+        const settings = await read();
+        const requested = typeof payload.body === "string" && BODY_IDS.indexOf(payload.body) >= 0 ? payload.body : null;
+        const next = requested || (settings.body === "paimon" ? "fairy" : "paimon");
+        if (next === settings.body) return { ok: true, body: next };
+        const updated = await setBody(next);
+        if (updated.sizePct !== settings.sizePct) {
+          const rebuilt = await recreate(updated);
+          if (!rebuilt.ok) await applySettings(updated);
+        } else await applySettings(updated);
+        await postSettings(updated);
+        await postBubbleTheme(updated, retryPaletteOn || timerAlertActive);
+        await applyPetPalette();
+        const greeted = await sayFromPool("boot", 3e3);
+        if (greeted) lastBootSayAt = Date.now();
+        await pushToolState("");
+        return { ok: true, body: next };
+      }
+      if (type === "tool.reset") {
+        touch();
+        const updated = await resetAll();
+        await close("bubble");
+        bubbleVisible = false;
+        const rebuilt = await recreate(updated);
+        if (!rebuilt.ok) await applySettings(updated);
+        await postSettings(updated);
+        await postBubbleTheme(updated, retryPaletteOn || timerAlertActive);
+        await applyPetPalette();
+        pendingStatus = "";
+        await hideBubble();
+        await pushToolState(voice().saved);
+        return { ok: rebuilt.ok, settings: updated, overlay: status(), error: rebuilt.error };
       }
       if (type === "tool.toggle") {
         touch();
@@ -8064,12 +8372,15 @@ function writeStatusFile(extra) {
       return { ok: true };
     },
     "config.get": async () => {
+      void initialize();
       const settings = await read();
+      if (settings.enabled && status().petId === null) schedulePetRetry(false);
       void (0, import_plugin_sdk3.hostCall)("host.fs.write", {
         path: "data://overlay-status.json",
         content: JSON.stringify({
           status: status(),
           metrics,
+          at: Date.now(),
           sizePct: settings.sizePct,
           petPos,
           petBox: boxOf("pet"),
@@ -8087,6 +8398,7 @@ function writeStatusFile(extra) {
         bubbleBox: bubbleBoxReport || boxOf("bubble"),
         palettes: PALETTE_IDS,
         lineDefaults: lineDefaultsFor(settings),
+        lineProgress: lineProgressFor(settings),
         toolDefaults: DEFAULT_TOOL_LABELS,
         toolItems: TOOL_LABEL_ITEMS,
         metrics,
@@ -8094,8 +8406,14 @@ function writeStatusFile(extra) {
         petBox: boxOf("pet"),
         petEdge,
         snapCount,
-        lastSnap
+        lastSnap,
+        statusLog: statusLog.slice(-50),
+        metricsLog: metricsLog.slice(-20)
       };
+    },
+    "config.progress": async () => {
+      const settings = await read();
+      return { lineProgress: lineProgressFor(settings) };
     },
     "config.body": async (args) => {
       const previous = await read();
@@ -8122,6 +8440,7 @@ function writeStatusFile(extra) {
         ok: true,
         settings,
         lineDefaults: lineDefaultsFor(settings),
+        lineProgress: lineProgressFor(settings),
         toolDefaults: DEFAULT_TOOL_LABELS,
         toolItems: TOOL_LABEL_ITEMS,
         overlay: status(),

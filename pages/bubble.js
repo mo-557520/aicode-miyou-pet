@@ -22,8 +22,20 @@
   var sayWarn = root.querySelector('.say-warn');
   var overlayApi = window.aicode && window.aicode.overlay ? window.aicode.overlay : null;
 
-  // 授权提示原文（按本体变化），命中整行标红加粗
+  // 授权确认与等待选择提示原文（按本体 / 工具变化），命中整行绿色加粗
   var approvalLine = '';
+  var waitingLine = '';
+  var stateStyle = null;
+  // 状态类可选的七彩文字色（与 config2 的 STATE_COLORS 对应）
+  var STATE_COLOR_MAP = {
+    red: '#c22f3b',
+    orange: '#d1791c',
+    yellow: '#d9a400',
+    green: '#2e8b57',
+    blue: '#2f5bd3',
+    indigo: '#4b3fbf',
+    purple: '#7a4bd6'
+  };
 
   var hideTimer = null;
   var disposed = false;
@@ -66,7 +78,8 @@
     if (sayText === null) return;
     sayText.textContent = '';
     var source = String(text === undefined || text === null ? '' : text);
-    source.split('\n').forEach(function (line) {
+    var lines = source.split('\n');
+    lines.forEach(function (line, idx) {
       var row = document.createElement('span');
       row.className = 'say-line';
       var modeMatch = /^(Build|Plan|Auto)（/.exec(line);
@@ -74,7 +87,16 @@
         row.classList.add('say-mode');
         row.classList.add('mode-' + modeMatch[1].toLowerCase());
         row.textContent = line;
-      } else if (/服务[端器]错误/.test(line) || (approvalLine.length > 0 && line.indexOf(approvalLine) >= 0)) {
+      } else if (line === '执行中▾') {
+        row.classList.add('say-divider');
+        row.textContent = line;
+      } else if (
+        (approvalLine.length > 0 && line.indexOf(approvalLine) >= 0) ||
+        (waitingLine.length > 0 && line.indexOf(waitingLine) >= 0)
+      ) {
+        row.classList.add('say-approval');
+        row.textContent = line;
+      } else if (/服务[端器]错误/.test(line)) {
         row.classList.add('say-error');
         row.textContent = line;
       } else if (/^调用工具\s*\d+\s*次$/.test(line)) {
@@ -96,6 +118,13 @@
         });
       }
       sayText.appendChild(row);
+      if (idx === lines.length - 1 && stateStyle !== null) {
+        // 授权确认 / 等待选择 / 服务端错误行都可被状态类颜色覆盖；模式与分隔行固定
+        if (!row.classList.contains('say-mode') && !row.classList.contains('say-divider')) {
+          if (stateStyle.color && STATE_COLOR_MAP[stateStyle.color]) row.style.color = STATE_COLOR_MAP[stateStyle.color];
+          if (stateStyle.bold === true) row.style.fontWeight = '700';
+        }
+      }
     });
   }
 
@@ -215,6 +244,8 @@
       }
     });
     approvalLine = String(message.approvalText || '');
+    waitingLine = String(message.waitingText || '');
+    stateStyle = message.stateStyle && typeof message.stateStyle === 'object' ? message.stateStyle : null;
     renderSayText(fullText);
     var warnText = message.warn === true ? String(message.warnText || '') : '';
     if (sayWarn !== null) {

@@ -3,6 +3,8 @@ import { CHAT_SIZE, bubbleDims, dimsFor } from './settings.mjs';
 
 const ids = { pet: null, bubble: null, chat: null };
 const boxes = { pet: null, bubble: null, chat: null };
+// 同一 surface 的创建串行化：hook、补建循环与页面操作可能同时触发
+const pending = { pet: null, bubble: null, chat: null };
 let lastError = null;
 
 export function status() {
@@ -30,15 +32,48 @@ function describe(error) {
   return String(error);
 }
 
+// 宿主浮层服务未就绪时 create 可能既不返回也不报错；卡住会拖死调用方与 hook，
+// 所以给一次上限，超时按失败处理，让补建循环稍后重试。
+const CREATE_TIMEOUT_MS = 3000;
+
+function withTimeout(promise, ms, code) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error(code), { code })), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
 async function createSurface(surface, size, settings) {
   if (ids[surface] !== null) return { ok: true, overlayId: ids[surface], created: false };
-  try {
-    const created = await hostCall('host.overlay.create', {
-      surface,
-      width: size.width,
-      height: size.height,
-      visibilityPolicy: settings.visibilityPolicy
+  if (pending[surface] === null) {
+    pending[surface] = createSurfaceOnce(surface, size, settings).finally(() => {
+      pending[surface] = null;
     });
+  }
+  return pending[surface];
+}
+
+async function createSurfaceOnce(surface, size, settings) {
+  try {
+    const created = await withTimeout(
+      hostCall('host.overlay.create', {
+        surface,
+        width: size.width,
+        height: size.height,
+        visibilityPolicy: settings.visibilityPolicy
+      }),
+      CREATE_TIMEOUT_MS,
+      'OVERLAY_TIMEOUT'
+    );
     ids[surface] = created && created.overlayId ? created.overlayId : null;
     rememberBox(surface, created, size);
     lastError = ids[surface] === null ? 'OVERLAY_NO_ID' : null;
@@ -46,6 +81,13 @@ async function createSurface(surface, size, settings) {
   } catch (error) {
     ids[surface] = null;
     lastError = describe(error);
+    // 超时后那次 create 可能还会成功，窗口就失去了 id；稍后按 surface 关一次，避免幽灵窗口
+    if (lastError === 'OVERLAY_TIMEOUT') {
+      setTimeout(() => {
+        // 补建会在至少 5 秒后才重试；这里只清理无人认领的迟到窗口
+        if (ids[surface] === null) void closeSurface(surface);
+      }, 2000);
+    }
     return { ok: false, overlayId: null, error: lastError };
   }
 }
