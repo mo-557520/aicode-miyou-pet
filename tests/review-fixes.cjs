@@ -66,17 +66,18 @@ async function overlayCheck() {
       if (method === 'host.overlay.create') return { overlayId: 'pet-' + ++serial, x: 0, y: 0 };
       return {};
     },
+    read: async () => ({enabled:true}),
     CHAT_SIZE: { width: 300, height: 300 }, dimsFor: (pct) => ({ width: pct, height: pct }), bubbleDims: () => ({}),
     setTimeout: (fn) => setTimeout(fn, 0), clearTimeout, Promise, JSON
   });
   vm.runInContext(source('src/overlay.mjs').replace(/^import .*;\n/gm, '').replace(/\bexport /g, '') + '\nglobalThis.api = { recreate };', context);
-  const a = context.api.recreate({ sizePct: 35 });
-  const b = context.api.recreate({ sizePct: 35 });
+  const a = context.api.recreate({ enabled:true, sizePct: 35 });
+  const b = context.api.recreate({ enabled:true, sizePct: 35 });
   assert.equal(a, b);
   await Promise.all([a, b]);
   assert.equal(serial, 1);
-  const c = context.api.recreate({ sizePct: 50 });
-  const d = context.api.recreate({ sizePct: 80 });
+  const c = context.api.recreate({ enabled:true, sizePct: 50 });
+  const d = context.api.recreate({ enabled:true, sizePct: 80 });
   await Promise.all([c, d]);
   assert.equal(serial, 3);
   assert.deepEqual(events.filter((event) => event.method === 'host.overlay.create').map((event) => event.args.width), [35, 50, 80]);

@@ -10,7 +10,9 @@
       if (!(width > 0 && height > 0)) return;
       const hiding = root.classList.contains("is-hiding");
       let rect = null;
-      if (hiding || root.dataset.body === "paimon" && root.dataset.edge) {
+      const artElement = modules2["bridge"].state.art;
+      const restoring = !hiding && artElement && typeof artElement.getAnimations === "function" && artElement.getAnimations().some((animation) => animation.transitionProperty === "transform" && animation.playState !== "finished");
+      if (!restoring && (hiding || root.dataset.body === "paimon" && root.dataset.edge)) {
         const art = root.querySelector(root.dataset.body === "paimon" ? ".paimon-body" : ".fish");
         if (!art) return;
         const box = art.getBoundingClientRect();
@@ -130,6 +132,10 @@
       var maxH = document.documentElement.clientHeight || 0;
       if (!(maxW > 0 && maxH > 0))
         return;
+      var edge = modules2["bridge"].state.root.dataset.edge;
+      if (["left", "right", "top", "bottom"].includes(edge) || modules2["bridge"].state.root.classList.contains("is-hiding")) {
+        box = { left: 0, top: 0, right: maxW, bottom: maxH };
+      }
       var left = Math.max(0, Math.min(box.left, maxW - 1));
       var top = Math.max(0, Math.min(box.top, maxH - 1));
       var right = Math.min(maxW, Math.max(left + 1, box.right));
@@ -444,7 +450,7 @@
       }
     }
     function initializeState() {
-      state.VERSION = "0.13.3";
+      state.VERSION = "0.13.4";
       state.wrap = document.getElementById("wrap");
       state.root = document.getElementById("fairy");
       state.art = self.state.root.querySelector(".art");
@@ -545,10 +551,10 @@
     }
     function paimonArtSrc() {
       if (modules2["bridge"].state.root.classList.contains("is-sleeping"))
-        return "./paimon-sleep.svg?v=0.13.3";
+        return "./paimon-sleep.svg?v=0.13.4";
       if (self.state.state.cape && self.state.state.cape.enabled === false)
-        return "./paimon-still.svg?v=0.13.3";
-      return "./paimon-anim.svg?v=0.13.3";
+        return "./paimon-still.svg?v=0.13.4";
+      return "./paimon-anim.svg?v=0.13.4";
     }
     function applyPaimonArt() {
       var img = modules2["bridge"].state.root.querySelector(".paimon-img");
@@ -1577,9 +1583,16 @@
       window.addEventListener("resize", modules2["position"].syncLayout);
       if (window.visualViewport)
         window.visualViewport.addEventListener("resize", modules2["position"].syncLayout);
-      const poseObserver = new MutationObserver(() => modules2["position"].reportBubbleAnchor());
+      const poseObserver = new MutationObserver(() => {
+        modules2["position"].syncDragRegion();
+        modules2["position"].reportBubbleAnchor();
+      });
       poseObserver.observe(modules2["bridge"].state.root, { attributes: true, attributeFilter: ["class", "data-edge", "data-body"] });
-      const reportPose = () => modules2["position"].reportBubbleAnchor();
+      const reportPose = (event) => {
+        if (event.target !== modules2["bridge"].state.art || event.propertyName !== "transform") return;
+        modules2["position"].syncDragRegion();
+        modules2["position"].reportBubbleAnchor();
+      };
       modules2["bridge"].state.root.addEventListener("transitionend", reportPose);
       window.addEventListener("beforeunload", function() {
         poseObserver.disconnect();

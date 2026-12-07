@@ -10,7 +10,7 @@ export function createModule(modules) {
     }
   }
   function initializeState() {
-    state.VERSION = '0.13.3';
+    state.VERSION = '0.13.4';
     state.wrap = document.getElementById('wrap');
     state.root = document.getElementById('fairy');
     state.art = self.state.root.querySelector('.art');

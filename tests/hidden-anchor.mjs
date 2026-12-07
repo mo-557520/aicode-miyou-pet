@@ -27,5 +27,16 @@ runtime.bubble.assignPetPos(base);runtime.bubble.assignPetEdge('left');runtime.b
 await globalThis.__plugin.handlers['overlay.message']({payload:{type:'pet.visual',edge:'left',rect:{x:0,y:0,width:.3,height:1}}});
 assert.equal(runtime.position.petVisualRect().width,30);
 assert.ok(globalThis.__bubbles.some(message=>message.type==='bubble.anchor'));
-console.log('PASS hidden anchor: both bodies/four edges clipped to viewport, backend normalized coordinates and live bubble movement');
+for(const edge of ['left','right','top','bottom']) {
+ let restoring=true,payload;
+ const root={dataset:{body:'paimon',edge},classList:{contains:()=>false},querySelector:()=>({getBoundingClientRect:()=>({left:0,top:0,right:30,bottom:40})})};
+ const p=petPosition({bridge:{state:{root,art:{getAnimations:()=>restoring?[{transitionProperty:'transform',playState:'running'}]:[]}},post:value=>payload=value}});
+ p.reportBubbleAnchor();assert.equal(payload.rect,null,'return animation must not reuse half-hidden bounds');
+ restoring=false;p.reportBubbleAnchor();assert.equal(payload.rect.width,.3);
+ runtime.position.updateVisualRect({x:0,y:0,width:.2,height:.2},edge);
+ runtime.behavior.assignSleeping(true);
+ await runtime.behavior.setSleeping(false,true);
+ assert.equal(runtime.position.state.visualRect,null,'wake must invalidate cached hidden anchor before greeting');
+}
+console.log('PASS hidden anchor: both bodies/four edges clipped to viewport, wake invalidation and return-transition anchor protection');
 process.exit(0);

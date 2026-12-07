@@ -78,7 +78,7 @@ export function createModule(modules) {
     if (!await self.ensurePetPos())
       return false;
     const settings = await read();
-    if (mode === 'state' && settings.behavior.statusBubble === false)
+    if (!settings.enabled || mode === 'state' && settings.behavior.statusBubble === false)
       return false;
     const base = modules['position'].petVisualRect();
     const pos = self.bubblePosition(base, settings);
@@ -99,7 +99,8 @@ export function createModule(modules) {
       return false;
     if (token && token.kind === 'status' && token.seq !== self.state.statusSeq)
       return false;
-    if (mode === 'state' && (await read()).behavior.statusBubble === false)
+    const current = await read();
+    if (!current.enabled || mode === 'state' && current.behavior.statusBubble === false)
       return false;
     modules['diagnostics'].logStatus('bubble.show', {
       mode,
@@ -111,7 +112,8 @@ export function createModule(modules) {
       if (shown.ok)
         self.state.bubbleVisible = true;
     }
-    if (mode === 'state' && (await read()).behavior.statusBubble === false) {
+    const latest = await read();
+    if (!latest.enabled || mode === 'state' && latest.behavior.statusBubble === false) {
       await self.hideBubble();
       return false;
     }

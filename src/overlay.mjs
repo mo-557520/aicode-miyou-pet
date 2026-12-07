@@ -1,5 +1,5 @@
 import { hostCall } from '@jieapi/plugin-sdk';
-import { CHAT_SIZE, bubbleDims, dimsFor } from './settings.mjs';
+import { CHAT_SIZE, bubbleDims, dimsFor, read } from './settings.mjs';
 
 const ids = { pet: null, bubble: null, chat: null };
 const boxes = { pet: null, bubble: null, chat: null };
@@ -53,6 +53,7 @@ function withTimeout(promise, ms, code) {
 }
 
 async function createSurface(surface, size, settings) {
+  if (!settings.enabled || !(await read()).enabled) return { ok: false, created: false, error: 'DISABLED' };
   if (ids[surface] !== null) return { ok: true, overlayId: ids[surface], created: false };
   if (pending[surface] === null) {
     pending[surface] = createSurfaceOnce(surface, size, settings).finally(() => {
@@ -74,6 +75,10 @@ async function createSurfaceOnce(surface, size, settings) {
       CREATE_TIMEOUT_MS,
       'OVERLAY_TIMEOUT'
     );
+    if (!(await read()).enabled) {
+      if (created && created.overlayId) await hostCall('host.overlay.close', { overlayId: created.overlayId });
+      return { ok: false, created: false, error: 'DISABLED' };
+    }
     ids[surface] = created && created.overlayId ? created.overlayId : null;
     rememberBox(surface, created, size);
     lastError = ids[surface] === null ? 'OVERLAY_NO_ID' : null;

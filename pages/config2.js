@@ -21,7 +21,7 @@
     function showBuildStatus(data) {
       const node = self.state.el("build-status");
       if (!node) return;
-      const pageBuild = true ? "715247e5c951" : "unknown";
+      const pageBuild = true ? "0d38cc12b9d5" : "unknown";
       const backendBuild = data && data.buildId || "unknown";
       const mismatch = pageBuild !== backendBuild;
       node.textContent = "页面 " + pageBuild + " · 后台 " + backendBuild + (mismatch ? " · 未同步" : " · 已同步");

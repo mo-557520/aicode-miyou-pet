@@ -46,7 +46,7 @@ export function createModule(modules) {
     if (modules['run-status'].state.busy || modules['run-status'].state.runStartedAt > 0)
       return;
     const settings = await read();
-    if (!settings.sleep.enabled)
+    if (!settings.enabled || !settings.sleep.enabled)
       return;
     if (Date.now() - self.state.lastActivity < settings.sleep.afterMin * 60 * 1000) {
       void self.scheduleSleep();
@@ -91,7 +91,9 @@ export function createModule(modules) {
       self.state.sleepTimer = null;
     }
     self.state.sleepSeq += 1;
+    if (!on) modules['position'].updateVisualRect(null, null);
     const settings = await read();
+    if (!settings.enabled) return;
     if (overlay.status().petId === null)
       await overlay.ensure(settings);
     let posted = await overlay.post({

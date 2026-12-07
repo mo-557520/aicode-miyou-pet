@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict');
+require(process.env.MIYOU_TEST_BUNDLE);
+(async()=>{
+ const api=require(process.env.MIYOU_TEST_BUNDLE).runtimeModules,h=global.__plugin.handlers;
+ await h['hooks.enabled']();
+ await h['overlay.message']({payload:{type:'pet.pos',pos:{x:100,y:300,width:102,height:98}}});
+ await h['overlay.message']({payload:{type:'bubble.ready'}});
+ const settings=(await h['config.get']()).settings;
+ await h['config.set']({settings:{...settings,enabled:false}});
+ const mark=global.__calls.length;
+ await api.behavior.setSleeping(true);
+ await api.behavior.setSleeping(false);
+ await api.bubble.showSayLine('不应出现',0,'say');
+ await api.bubble.pushStatus('不应出现状态',0);
+ await h['config.body']({body:'paimon'});
+ await h['overlay.recreate']();
+ assert.equal(global.__calls.slice(mark).filter(c=>c.method==='host.overlay.create').length,0);
+ assert.equal(global.__bubbles.filter(m=>m.type==='bubble.show'&&m.text==='不应出现').length,0);
+ console.log('PASS disabled overlays: sleep/wake/speech/status/body/recreate cannot create windows');
+ process.exit(0);
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -24,9 +24,16 @@ export function createModule(modules) {
     window.addEventListener('resize', modules['position'].syncLayout);
     if (window.visualViewport)
       window.visualViewport.addEventListener('resize', modules['position'].syncLayout);
-    const poseObserver = new MutationObserver(() => modules['position'].reportBubbleAnchor());
+    const poseObserver = new MutationObserver(() => {
+      modules['position'].syncDragRegion();
+      modules['position'].reportBubbleAnchor();
+    });
     poseObserver.observe(modules['bridge'].state.root, {attributes:true,attributeFilter:['class','data-edge','data-body']});
-    const reportPose = () => modules['position'].reportBubbleAnchor();
+    const reportPose = event => {
+      if (event.target !== modules['bridge'].state.art || event.propertyName !== 'transform') return;
+      modules['position'].syncDragRegion();
+      modules['position'].reportBubbleAnchor();
+    };
     modules['bridge'].state.root.addEventListener('transitionend', reportPose);
     window.addEventListener('beforeunload', function () {
       poseObserver.disconnect();

@@ -8,7 +8,9 @@ export function createModule(modules) {
     if (!(width > 0 && height > 0)) return;
     const hiding = root.classList.contains('is-hiding');
     let rect = null;
-    if (hiding || root.dataset.body === 'paimon' && root.dataset.edge) {
+    const artElement = modules['bridge'].state.art;
+    const restoring = !hiding && artElement && typeof artElement.getAnimations === 'function' && artElement.getAnimations().some(animation => animation.transitionProperty === 'transform' && animation.playState !== 'finished');
+    if (!restoring && (hiding || root.dataset.body === 'paimon' && root.dataset.edge)) {
       const art = root.querySelector(root.dataset.body === 'paimon' ? '.paimon-body' : '.fish');
       if (!art) return;
       const box = art.getBoundingClientRect();
@@ -128,6 +130,11 @@ export function createModule(modules) {
     var maxH = document.documentElement.clientHeight || 0;
     if (!(maxW > 0 && maxH > 0))
       return;
+    var edge = modules['bridge'].state.root.dataset.edge;
+    if (['left', 'right', 'top', 'bottom'].includes(edge) || modules['bridge'].state.root.classList.contains('is-hiding')) {
+      // 半掩旋转会跨过旧命中区；贴边期间保留小窗口内稳定的手势范围。
+      box = { left: 0, top: 0, right: maxW, bottom: maxH };
+    }
     var left = Math.max(0, Math.min(box.left, maxW - 1));
     var top = Math.max(0, Math.min(box.top, maxH - 1));
     var right = Math.min(maxW, Math.max(left + 1, box.right));

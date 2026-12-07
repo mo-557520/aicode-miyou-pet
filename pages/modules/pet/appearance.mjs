@@ -65,10 +65,10 @@ export function createModule(modules) {
   }
   function paimonArtSrc() {
     if (modules['bridge'].state.root.classList.contains('is-sleeping'))
-      return './paimon-sleep.svg?v=0.13.3';
+      return './paimon-sleep.svg?v=0.13.4';
     if (self.state.state.cape && self.state.state.cape.enabled === false)
-      return './paimon-still.svg?v=0.13.3';
-    return './paimon-anim.svg?v=0.13.3';
+      return './paimon-still.svg?v=0.13.4';
+    return './paimon-anim.svg?v=0.13.4';
   }
   function applyPaimonArt() {
     var img = modules['bridge'].state.root.querySelector('.paimon-img');

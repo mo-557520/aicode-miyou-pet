@@ -147,7 +147,7 @@ var plugin_default = {
     default: "Miyou Pet",
     "zh-CN": "米游桌宠"
   },
-  version: "0.13.3",
+  version: "0.13.4",
   publisher: "mo-557",
   repository: "https://github.com/mo-557520/aicode-miyou-pet",
   description: {
@@ -356,7 +356,7 @@ function createModule(modules2) {
   }
   function initializeState() {
     state.PLUGIN_VERSION = plugin_default.version;
-    state.BUILD_ID = true ? "715247e5c951" : "unknown";
+    state.BUILD_ID = true ? "0d38cc12b9d5" : "unknown";
   }
   function mount() {
   }
@@ -4223,6 +4223,7 @@ function withTimeout(promise, ms, code) {
   });
 }
 async function createSurface(surface, size, settings) {
+  if (!settings.enabled || !(await read()).enabled) return { ok: false, created: false, error: "DISABLED" };
   if (ids[surface] !== null) return { ok: true, overlayId: ids[surface], created: false };
   if (pending[surface] === null) {
     pending[surface] = createSurfaceOnce(surface, size, settings).finally(() => {
@@ -4243,6 +4244,10 @@ async function createSurfaceOnce(surface, size, settings) {
       CREATE_TIMEOUT_MS,
       "OVERLAY_TIMEOUT"
     );
+    if (!(await read()).enabled) {
+      if (created && created.overlayId) await (0, import_plugin_sdk2.hostCall)("host.overlay.close", { overlayId: created.overlayId });
+      return { ok: false, created: false, error: "DISABLED" };
+    }
     ids[surface] = created && created.overlayId ? created.overlayId : null;
     rememberBox(surface, created, size);
     lastError = ids[surface] === null ? "OVERLAY_NO_ID" : null;
@@ -5279,7 +5284,7 @@ function createModule5(modules2) {
     if (!await self.ensurePetPos())
       return false;
     const settings = await read();
-    if (mode === "state" && settings.behavior.statusBubble === false)
+    if (!settings.enabled || mode === "state" && settings.behavior.statusBubble === false)
       return false;
     const base = modules2["position"].petVisualRect();
     const pos = self.bubblePosition(base, settings);
@@ -5300,7 +5305,8 @@ function createModule5(modules2) {
       return false;
     if (token && token.kind === "status" && token.seq !== self.state.statusSeq)
       return false;
-    if (mode === "state" && (await read()).behavior.statusBubble === false)
+    const current = await read();
+    if (!current.enabled || mode === "state" && current.behavior.statusBubble === false)
       return false;
     modules2["diagnostics"].logStatus("bubble.show", {
       mode,
@@ -5312,7 +5318,8 @@ function createModule5(modules2) {
       if (shown.ok)
         self.state.bubbleVisible = true;
     }
-    if (mode === "state" && (await read()).behavior.statusBubble === false) {
+    const latest = await read();
+    if (!latest.enabled || mode === "state" && latest.behavior.statusBubble === false) {
       await self.hideBubble();
       return false;
     }
@@ -5858,7 +5865,7 @@ function createModule8(modules2) {
     if (modules2["run-status"].state.busy || modules2["run-status"].state.runStartedAt > 0)
       return;
     const settings = await read();
-    if (!settings.sleep.enabled)
+    if (!settings.enabled || !settings.sleep.enabled)
       return;
     if (Date.now() - self.state.lastActivity < settings.sleep.afterMin * 60 * 1e3) {
       void self.scheduleSleep();
@@ -5903,7 +5910,9 @@ function createModule8(modules2) {
       self.state.sleepTimer = null;
     }
     self.state.sleepSeq += 1;
+    if (!on) modules2["position"].updateVisualRect(null, null);
     const settings = await read();
+    if (!settings.enabled) return;
     if (status().petId === null)
       await ensure(settings);
     let posted = await post({
