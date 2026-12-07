@@ -353,6 +353,14 @@ export function invalidate() {
 // 共享项两个本体共用；个体项按本体各存一份。对外仍暴露单份扁平设置（当前本体）
 const STORE_REV = 61;
 let store = null;
+let mutationQueue = Promise.resolve();
+let loadingStore = null;
+
+function queueMutation(run) {
+  const result = mutationQueue.then(run);
+  mutationQueue = result.catch(() => {});
+  return result;
+}
 
 function normalizeStore(raw) {
   const src = obj(raw);
@@ -381,19 +389,25 @@ function normalizeStore(raw) {
 
 async function loadStore() {
   if (store !== null) return store;
-  try {
-    const file = await hostCall('host.fs.read', { path: SETTINGS_PATH });
-    store = normalizeStore(JSON.parse(file.content));
-  } catch (error) {
-    store = normalizeStore(null);
+  if (loadingStore === null) {
+    loadingStore = (async () => {
+      try {
+        const file = await hostCall('host.fs.read', { path: SETTINGS_PATH });
+        store = normalizeStore(JSON.parse(file.content));
+      } catch (error) {
+        store = normalizeStore(null);
+      }
+      return store;
+    })().finally(() => { loadingStore = null; });
   }
-  return store;
+  return loadingStore;
 }
 
 async function persist(next) {
-  store = { ...next, rev: STORE_REV };
+  const candidate = { ...next, rev: STORE_REV };
+  await hostCall('host.fs.write', { path: SETTINGS_PATH, content: JSON.stringify(candidate, null, 2) });
+  store = candidate;
   cache = flatten(store.shared, store.profiles[store.body], store.body);
-  await hostCall('host.fs.write', { path: SETTINGS_PATH, content: JSON.stringify(store, null, 2) });
   return cache;
 }
 
@@ -410,7 +424,7 @@ export async function read() {
   return cache;
 }
 
-export async function write(raw) {
+async function writeCurrent(raw) {
   const loaded = await loadStore();
   const input = obj(raw);
   // 本体只由 setBody 切换：普通保存永远写当前本体的个体项
@@ -423,22 +437,32 @@ export async function write(raw) {
   });
 }
 
-export async function patch(delta) {
-  const current = await read();
-  return write({ ...current, ...delta });
+export function write(raw) {
+  return queueMutation(() => writeCurrent(raw));
+}
+
+export function patch(delta) {
+  return queueMutation(async () => {
+    const current = await read();
+    return writeCurrent({ ...current, ...delta });
+  });
 }
 
 // 只切当前本体，不动任何一份配置
-export async function setBody(body) {
-  const loaded = await loadStore();
-  const next = pick(body, BODY_IDS, loaded.body);
-  return persist({ body: next, shared: loaded.shared, profiles: loaded.profiles });
+export function setBody(body) {
+  return queueMutation(async () => {
+    const loaded = await loadStore();
+    const next = pick(body, BODY_IDS, loaded.body);
+    return persist({ body: next, shared: loaded.shared, profiles: loaded.profiles });
+  });
 }
 
 // 重置全部数据：共享项与两份个体配置都回到默认值
-export async function resetAll() {
-  const loaded = await loadStore();
-  const profiles = {};
-  for (const id of BODY_IDS) profiles[id] = normalizeProfile(null, id);
-  return persist({ body: loaded.body, shared: normalizeShared(null), profiles });
+export function resetAll() {
+  return queueMutation(async () => {
+    const loaded = await loadStore();
+    const profiles = {};
+    for (const id of BODY_IDS) profiles[id] = normalizeProfile(null, id);
+    return persist({ body: loaded.body, shared: normalizeShared(null), profiles });
+  });
 }

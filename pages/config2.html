@@ -1,1446 +1,16 @@
 <!doctype html>
-<html lang="zh-CN" data-version="0.13.2" data-theme="dark">
+<html lang="zh-CN" data-version="0.13.3" data-theme="dark">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>米游桌宠设置</title>
-    <style>
-      :root {
-        color-scheme: light;
-        --bg: #f5f7fc;
-        --ink: #1d2433;
-        --ink-2: #39425a;
-        --muted: #5b6680;
-        --line: rgba(122, 139, 182, 0.16);
-        --accent: #6f8dff;
-        --accent-2: #a78bfa;
-        --accent-soft: rgba(111, 141, 255, 0.12);
-        --glass: linear-gradient(150deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.5));
-        --glass-soft: rgba(255, 255, 255, 0.52);
-        --field: rgba(255, 255, 255, 0.66);
-        --shadow: 0 18px 40px -18px rgba(86, 108, 180, 0.38), 0 2px 10px rgba(86, 108, 180, 0.08);
-        --halo: 0 0 22px rgba(126, 150, 255, 0.14);
-      }
-
-      * {
-        box-sizing: border-box;
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      html {
-        background: var(--bg);
-      }
-
-      body {
-        margin: 0;
-        min-height: 100vh;
-        padding: max(16px, env(safe-area-inset-top)) 14px calc(48px + env(safe-area-inset-bottom));
-        color: var(--ink);
-        font: 14px/1.55 "SF Pro Text", system-ui, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif;
-        letter-spacing: 0.1px;
-        background:
-          radial-gradient(520px 360px at 6% -8%, rgba(126, 150, 255, 0.36), transparent 70%),
-          radial-gradient(460px 340px at 102% 2%, rgba(190, 160, 255, 0.32), transparent 72%),
-          radial-gradient(460px 340px at -6% 44%, rgba(120, 228, 224, 0.24), transparent 70%),
-          radial-gradient(480px 360px at 104% 58%, rgba(255, 184, 168, 0.22), transparent 72%),
-          radial-gradient(420px 320px at 50% 106%, rgba(150, 170, 255, 0.2), transparent 74%),
-          var(--bg);
-      }
-
-      header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        margin: 0 0 12px;
-        padding: 11px 14px;
-        background: var(--glass);
-        border: 1px solid rgba(255, 255, 255, 0.78);
-        border-radius: 22px;
-        box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--halo);
-        backdrop-filter: blur(18px) saturate(150%);
-        -webkit-backdrop-filter: blur(18px) saturate(150%);
-      }
-
-      h1 {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        margin: 0;
-        font-size: 17.5px;
-        font-weight: 700;
-        letter-spacing: 0.2px;
-        color: var(--ink);
-        white-space: nowrap;
-      }
-
-      h1 .brand-icon {
-        display: grid;
-        flex: 0 0 auto;
-        width: 32px;
-        height: 32px;
-        place-items: center;
-        color: #5f76ff;
-        background: linear-gradient(145deg, rgba(126, 150, 255, 0.24), rgba(167, 139, 250, 0.16));
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        border-radius: 12px;
-        box-shadow: 0 8px 16px -10px rgba(96, 120, 220, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      }
-
-      h1 .ver {
-        padding: 3px 9px;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.2px;
-        color: #6d7cff;
-        background: rgba(126, 150, 255, 0.14);
-        border: 1px solid rgba(126, 150, 255, 0.22);
-        border-radius: 999px;
-      }
-
-      .header-tools {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-      }
-
-      .flash-toast {
-        position: fixed;
-        z-index: 60;
-        max-width: min(260px, calc(100vw - 24px));
-        padding: 6px 12px;
-        font-size: 12px;
-        font-weight: 600;
-        line-height: 1.45;
-        text-align: center;
-        color: #fff;
-        background: linear-gradient(135deg, #6f86ff, #9a7bff);
-        border: 1px solid rgba(255, 255, 255, 0.5);
-        border-radius: 10px;
-        box-shadow:
-          0 12px 26px -14px rgba(64, 82, 190, 0.8),
-          0 0 16px rgba(126, 150, 255, 0.45);
-        text-shadow: 0 1px 2px rgba(40, 50, 120, 0.35);
-        pointer-events: none;
-        opacity: 0;
-        transform: translateY(4px) scale(0.96);
-        transition: opacity 0.16s ease, transform 0.16s ease;
-      }
-
-      .flash-toast.on {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-
-      html[data-theme="dark"] .flash-toast {
-        color: #fff;
-        background: linear-gradient(135deg, #5d76ff, #8f6dff);
-        border-color: rgba(255, 255, 255, 0.4);
-        box-shadow:
-          0 12px 26px -12px rgba(0, 0, 0, 0.82),
-          0 0 18px rgba(126, 150, 255, 0.26);
-      }
-
-      .search-toggle,
-      .theme-toggle {
-        display: inline-flex;
-        flex: 0 0 auto;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
-        padding: 0;
-        color: #6f7cff;
-        background: rgba(255, 255, 255, 0.72);
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        border-radius: 14px;
-        box-shadow: 0 8px 18px -12px rgba(86, 108, 200, 0.8);
-      }
-
-      .theme-toggle .icon-moon {
-        display: none;
-      }
-
-      html[data-theme="light"] .theme-toggle .icon-sun {
-        display: none;
-      }
-
-      html[data-theme="light"] .theme-toggle .icon-moon {
-        display: block;
-      }
-
-      .theme-toggle:active {
-        transform: scale(0.94);
-      }
-
-      /* 日夜切换：新主题从按钮中心以圆形软边向外展开 */
-      @property --reveal-r {
-        syntax: "<length>";
-        inherits: false;
-        initial-value: 0px;
-      }
-
-      @property --reveal-solid {
-        syntax: "<percentage>";
-        inherits: false;
-        initial-value: 0%;
-      }
-
-      @keyframes theme-reveal {
-        from {
-          --reveal-r: 0px;
-          --reveal-solid: 0%;
-          opacity: 0;
-        }
-        to {
-          --reveal-r: var(--reveal-end, 120vmax);
-          --reveal-solid: 50%;
-          opacity: 1;
-        }
-      }
-
-      ::view-transition-old(root),
-      ::view-transition-new(root) {
-        animation: none;
-        mix-blend-mode: normal;
-      }
-
-      ::view-transition-new(root) {
-        mask-image: radial-gradient(
-          circle var(--reveal-r, 0px) at var(--reveal-x, 50%) var(--reveal-y, 50%),
-          #000 var(--reveal-solid, 0%),
-          transparent 100%
-        );
-        -webkit-mask-image: radial-gradient(
-          circle var(--reveal-r, 0px) at var(--reveal-x, 50%) var(--reveal-y, 50%),
-          #000 var(--reveal-solid, 0%),
-          transparent 100%
-        );
-      }
-
-      @media (prefers-reduced-motion: no-preference) {
-        ::view-transition-new(root) {
-          animation: theme-reveal 3500ms cubic-bezier(0.4, 0, 0.2, 1) both;
-        }
-      }
-
-      /* 切换期间快照固定在屏幕上，页面滚动会造成重影，先冻住滚动 */
-      html.theme-switching,
-      html.theme-switching body {
-        overflow: hidden;
-      }
-
-      /* View Transition 快照会把 backdrop-filter 区域渲染成黑色块，过渡期间退回普通半透明背景 */
-      html.theme-switching header,
-      html.theme-switching details.group {
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-      }
-
-      .search-toggle[aria-expanded="true"] {
-        color: #fff;
-        background: linear-gradient(135deg, #7d9bff, #a78bfa);
-        border-color: rgba(255, 255, 255, 0.6);
-        box-shadow: 0 10px 22px -10px rgba(104, 120, 255, 0.8), 0 0 18px rgba(126, 150, 255, 0.35);
-      }
-
-      .search-toggle:focus-visible,
-      .theme-toggle:focus-visible,
-      button:focus-visible,
-      summary:focus-visible {
-        outline: none;
-        box-shadow: 0 0 0 4px rgba(126, 150, 255, 0.18);
-      }
-
-      details.group {
-        margin: 0 0 12px;
-        background: var(--glass);
-        border: 1px solid rgba(255, 255, 255, 0.76);
-        border-radius: 24px;
-        box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-        backdrop-filter: blur(18px) saturate(150%);
-        -webkit-backdrop-filter: blur(18px) saturate(150%);
-        overflow: hidden;
-      }
-
-      details.group > summary {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-height: 62px;
-        padding: 13px 16px;
-        cursor: pointer;
-        list-style: none;
-      }
-
-      details.group > summary::-webkit-details-marker {
-        display: none;
-      }
-
-      details.group > summary:active {
-        background: rgba(255, 255, 255, 0.34);
-      }
-
-      .group-icon {
-        display: grid;
-        flex: 0 0 auto;
-        width: 38px;
-        height: 38px;
-        place-items: center;
-        color: #5f76ff;
-        background: linear-gradient(145deg, rgba(126, 150, 255, 0.22), rgba(167, 139, 250, 0.14));
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        border-radius: 14px;
-        box-shadow: 0 8px 16px -11px rgba(96, 120, 220, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      }
-
-      .group-icon svg {
-        display: block;
-        width: 19px;
-        height: 19px;
-      }
-
-      .group-title {
-        flex: 0 0 auto;
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: 0.2px;
-        color: var(--ink);
-      }
-
-      .group-desc {
-        flex: 1 1 auto;
-        min-width: 0;
-        max-width: 48%;
-        overflow: hidden;
-        font-size: 12px;
-        color: var(--muted);
-        text-align: right;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .group-arrow {
-        flex: 0 0 auto;
-        width: 8px;
-        height: 8px;
-        border-right: 1.8px solid #8a95b4;
-        border-bottom: 1.8px solid #8a95b4;
-        transform: rotate(45deg);
-        transition: transform 0.2s ease;
-      }
-
-      details.group[open] > summary .group-arrow {
-        transform: rotate(-135deg);
-      }
-
-      .group-body {
-        padding: 2px 16px 16px;
-      }
-
-      .row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 12px 0;
-        border-top: 1px solid var(--line);
-      }
-
-      .row:first-of-type {
-        border-top: 0;
-      }
-
-      .row[hidden] {
-        display: none;
-      }
-
-      .group[hidden],
-      .palettes[hidden] {
-        display: none;
-      }
-
-      .row > .label {
-        flex: 1 1 auto;
-        min-width: 0;
-        font-size: 14px;
-        font-weight: 500;
-        color: #2b3348;
-      }
-
-      .row .hint {
-        display: block;
-        margin-top: 2px;
-        font-size: 12px;
-        font-weight: 400;
-        color: var(--muted);
-      }
-
-      .group-body > .hint {
-        margin: 6px 0 2px;
-        font-size: 12px;
-        color: var(--muted);
-      }
-
-      .size-note {
-        margin: 0 0 10px;
-        font-size: 12px;
-        color: #6d7cff;
-      }
-
-      .size-note[hidden] {
-        display: none;
-      }
-
-      .value {
-        min-width: 52px;
-        font-size: 12px;
-        font-variant-numeric: tabular-nums;
-        color: #7c88a6;
-        text-align: right;
-        white-space: nowrap;
-      }
-
-      #size-pct-value {
-        flex: 0 0 auto;
-        min-width: 58px;
-        font-size: 11px;
-        line-height: 1.35;
-        text-align: right;
-        white-space: pre;
-      }
-
-      input[type="range"] {
-        width: 132px;
-        height: 32px;
-        margin: 0;
-        background: transparent;
-        -webkit-appearance: none;
-        appearance: none;
-        touch-action: pan-y;
-      }
-
-      #size-pct {
-        width: 96px;
-      }
-
-      input[type="range"]::-webkit-slider-runnable-track {
-        height: 6px;
-        border-radius: 999px;
-        background: linear-gradient(90deg, rgba(126, 150, 255, 0.78), rgba(167, 139, 250, 0.72));
-        box-shadow: inset 0 1px 2px rgba(70, 90, 160, 0.18);
-      }
-
-      input[type="range"]::-webkit-slider-thumb {
-        width: 22px;
-        height: 22px;
-        margin-top: -8px;
-        border: 1px solid rgba(126, 150, 255, 0.55);
-        border-radius: 50%;
-        background: #fff;
-        box-shadow: 0 6px 14px -6px rgba(86, 108, 200, 0.85);
-        -webkit-appearance: none;
-        appearance: none;
-      }
-
-      input[type="checkbox"] {
-        position: relative;
-        flex: 0 0 auto;
-        width: 46px;
-        height: 27px;
-        margin: 0;
-        background: rgba(120, 134, 170, 0.22);
-        border: 1px solid rgba(255, 255, 255, 0.85);
-        border-radius: 999px;
-        box-shadow: inset 0 2px 4px rgba(80, 96, 150, 0.14);
-        transition: background 0.2s ease, box-shadow 0.2s ease;
-        -webkit-appearance: none;
-        appearance: none;
-      }
-
-      input[type="checkbox"]::after {
-        content: "";
-        position: absolute;
-        top: 2.5px;
-        left: 3px;
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        background: #fff;
-        box-shadow: 0 3px 8px rgba(70, 88, 150, 0.32), inset 0 -1px 1px rgba(120, 140, 190, 0.18);
-        transition: transform 0.2s ease;
-      }
-
-      input[type="checkbox"]:checked {
-        background: linear-gradient(135deg, #7d9bff, #a78bfa);
-        border-color: rgba(126, 150, 255, 0.55);
-        box-shadow: 0 0 16px rgba(126, 150, 255, 0.38), inset 0 1px 2px rgba(255, 255, 255, 0.4);
-      }
-
-      input[type="checkbox"]:checked::after {
-        transform: translateX(19px);
-      }
-
-      select,
-      textarea,
-      input[type="text"],
-      input[type="search"] {
-        font: inherit;
-        color: var(--ink);
-        background: var(--field);
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        border-radius: 14px;
-        padding: 9px 12px;
-        box-shadow: inset 0 2px 5px rgba(80, 96, 150, 0.06);
-      }
-
-      select {
-        max-width: 176px;
-        padding-right: 30px;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%238a95b4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 11px center;
-        -webkit-appearance: none;
-        appearance: none;
-      }
-
-      textarea {
-        width: 100%;
-        min-height: 140px;
-        line-height: 1.6;
-        resize: vertical;
-      }
-
-      input[type="text"] {
-        flex: 1 1 auto;
-        min-width: 0;
-        font-size: 13.5px;
-      }
-
-      /* 搜索框只保留页面自己的清空按钮，隐藏 WebView 原生叉号 */
-      input[type="search"]::-webkit-search-cancel-button,
-      input[type="search"]::-webkit-search-decoration {
-        display: none;
-        -webkit-appearance: none;
-        appearance: none;
-      }
-
-      select:focus,
-      textarea:focus,
-      input[type="text"]:focus,
-      input[type="search"]:focus {
-        outline: none;
-        border-color: rgba(126, 150, 255, 0.7);
-        box-shadow: 0 0 0 4px rgba(126, 150, 255, 0.14);
-      }
-
-      .row-colors {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-      }
-
-      .row-colors > .label {
-        flex: 0 0 auto;
-      }
-
-      .palettes {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
-        gap: 10px 6px;
-        padding: 2px 0 4px;
-      }
-
-      .palettes button {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-        padding: 0;
-        font: inherit;
-        font-size: 11.5px;
-        line-height: 1.2;
-        color: var(--muted);
-        background: none;
-        border: 0;
-        box-shadow: none;
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      .palettes button[aria-pressed="true"] {
-        color: var(--ink);
-        font-weight: 600;
-      }
-
-      .palettes .dot {
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 2px rgba(255, 255, 255, 0.6), 0 6px 12px -8px rgba(86, 108, 180, 0.7);
-        transition: box-shadow 0.15s ease;
-      }
-
-      .palettes button[aria-pressed="true"] .dot {
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 2px #fff, 0 0 0 4px #7d9bff, 0 6px 14px -6px rgba(104, 120, 255, 0.9);
-      }
-
-      .bodies {
-        display: flex;
-        flex: 0 0 auto;
-        gap: 8px;
-      }
-
-      .bodies button {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 3px;
-        padding: 7px 10px 6px;
-        font: inherit;
-        font-size: 12.5px;
-        color: #3a4560;
-        background: rgba(255, 255, 255, 0.62);
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        border-radius: 14px;
-        box-shadow: 0 8px 16px -12px rgba(86, 108, 180, 0.8);
-      }
-
-      .bodies button .body-thumb {
-        width: 34px;
-        height: 34px;
-        object-fit: contain;
-        display: block;
-      }
-
-      .bodies button .body-name {
-        font-size: 12px;
-        line-height: 1.2;
-      }
-
-      .bodies button[aria-pressed="true"] {
-        color: #fff;
-        background: linear-gradient(135deg, #7d9bff, #a78bfa);
-        border-color: rgba(255, 255, 255, 0.6);
-        box-shadow: 0 12px 24px -12px rgba(104, 120, 255, 0.85), 0 0 18px rgba(126, 150, 255, 0.35);
-      }
-
-      button.action {
-        margin-top: 12px;
-        padding: 11px 18px;
-        font: inherit;
-        font-size: 13.5px;
-        font-weight: 600;
-        letter-spacing: 0.2px;
-        color: #fff;
-        background: linear-gradient(135deg, #7d9bff, #a78bfa);
-        border: 1px solid rgba(255, 255, 255, 0.55);
-        border-radius: 999px;
-        box-shadow: 0 12px 26px -12px rgba(104, 120, 255, 0.85), 0 0 18px rgba(126, 150, 255, 0.22);
-      }
-
-      button.action:active {
-        transform: translateY(1px);
-      }
-
-      .row .action {
-        margin-top: 0;
-        padding: 8px 14px;
-      }
-
-      button.action.group-reset {
-        display: block;
-        width: 100%;
-        margin-top: 16px;
-        color: #b3261e;
-        background: rgba(194, 47, 59, 0.08);
-        border: 1px solid rgba(194, 47, 59, 0.25);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 20px -16px rgba(180, 60, 80, 0.7);
-      }
-
-      button.action.danger-armed {
-        color: #fff;
-        background: linear-gradient(135deg, #ff8f8f, #e2556a);
-        border-color: rgba(255, 255, 255, 0.5);
-        box-shadow: 0 12px 24px -12px rgba(226, 85, 106, 0.85);
-      }
-
-      #btn-reset {
-        min-width: 214px;
-        white-space: nowrap;
-      }
-
-      #btn-recreate,
-      #btn-refresh,
-      #btn-reset {
-        display: block;
-        width: 100%;
-      }
-
-      .diag {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        gap: 10px 14px;
-        margin: 0;
-        padding: 12px 14px;
-        font-size: 12.5px;
-        background: rgba(255, 255, 255, 0.46);
-        border: 1px solid rgba(255, 255, 255, 0.88);
-        border-radius: 16px;
-      }
-
-      .diag dt {
-        color: var(--muted);
-        font-weight: 500;
-      }
-
-      .diag dd {
-        margin: 0;
-        color: var(--ink-2);
-        word-break: break-all;
-      }
-
-      .status-timeline {
-        list-style: none;
-        margin: 10px 0 0;
-        padding: 8px 10px;
-        max-height: 220px;
-        overflow-y: auto;
-        font-size: 12px;
-        line-height: 1.5;
-        background: rgba(255, 255, 255, 0.46);
-        border: 1px solid rgba(255, 255, 255, 0.88);
-        border-radius: 14px;
-      }
-
-      .status-timeline li {
-        display: flex;
-        gap: 8px;
-        padding: 2px 0;
-        border-bottom: 1px dashed rgba(120, 130, 150, 0.18);
-      }
-
-      .status-timeline li:last-child {
-        border-bottom: 0;
-      }
-
-      .status-timeline .tl-time {
-        flex: 0 0 auto;
-        color: var(--muted);
-        font-variant-numeric: tabular-nums;
-      }
-
-      .status-timeline .tl-kind {
-        flex: 0 0 auto;
-        color: var(--ink-2);
-        font-weight: 600;
-      }
-
-      .status-timeline .tl-text {
-        color: var(--ink-2);
-        word-break: break-all;
-      }
-
-      .status-timeline .empty {
-        padding: 4px 0;
-      }
-
-      .empty {
-        font-size: 13px;
-        color: var(--muted);
-      }
-
-      .line-group-title {
-        margin: 16px 0 6px;
-        font-size: 15px;
-        font-weight: 700;
-        color: var(--ink);
-      }
-
-      .line-list {
-        max-height: 300px;
-        overflow-y: auto;
-        padding-right: 2px;
-      }
-
-      .line-list::-webkit-scrollbar,
-      .search-results::-webkit-scrollbar {
-        width: 6px;
-      }
-
-      .line-list::-webkit-scrollbar-thumb,
-      .search-results::-webkit-scrollbar-thumb {
-        background: rgba(126, 150, 255, 0.35);
-        border-radius: 999px;
-      }
-
-      .line-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 7px 0;
-        border-bottom: 1px dashed var(--line);
-      }
-
-      .line-item:last-child {
-        border-bottom: 0;
-      }
-
-      .line-no {
-        flex: 0 0 20px;
-        font-size: 11px;
-        color: #8a94ac;
-        text-align: right;
-      }
-
-      .tool-no {
-        flex: 0 0 118px;
-        font-size: 12px;
-        text-align: left;
-      }
-
-      .line-item input[type="text"] {
-        flex: 1 1 auto;
-        min-width: 0;
-        background: rgba(255, 255, 255, 0.92);
-        border-color: rgba(122, 139, 182, 0.18);
-        box-shadow: inset 0 1px 3px rgba(80, 96, 150, 0.08);
-      }
-
-      .line-del {
-        flex: 0 0 auto;
-        width: 34px;
-        height: 34px;
-        padding: 0;
-        font-size: 16px;
-        line-height: 1;
-        color: #7f889f;
-        background: rgba(255, 255, 255, 0.72);
-        border: 1px solid rgba(255, 255, 255, 0.95);
-        border-radius: 10px;
-      }
-
-      .line-del:hover {
-        color: #e0606a;
-        background: rgba(255, 214, 220, 0.6);
-      }
-
-      /* 状态类每句的样式控件：七彩圆点 + 加粗 */
-      .line-item.has-style {
-        flex-wrap: wrap;
-      }
-
-      .line-style {
-        flex: 0 0 100%;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 0 2px 30px;
-      }
-
-      .style-dots {
-        display: flex;
-        flex: 1 1 auto;
-        gap: 6px;
-      }
-
-      .style-dot {
-        width: 18px;
-        height: 18px;
-        padding: 0;
-        border-radius: 50%;
-        border: 2px solid rgba(255, 255, 255, 0.9);
-        background: var(--c);
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
-      }
-
-      .style-dot.is-on {
-        box-shadow: 0 0 0 2px #7d9bff, 0 0 0 4px rgba(255, 255, 255, 0.9);
-      }
-
-      .style-bold {
-        flex: 0 0 auto;
-        width: 28px;
-        height: 28px;
-        padding: 0;
-        font-weight: 700;
-        font-size: 13px;
-        border-radius: 8px;
-      }
-
-      .style-bold.is-on {
-        color: #fff;
-        background: #2f5bd3;
-      }
-
-      #line-sets {
-        margin-top: 12px;
-      }
-
-      #line-sets details.line-group {
-        margin-top: 10px;
-        overflow: hidden;
-        background: rgba(255, 255, 255, 0.6);
-        border: 1px solid rgba(122, 139, 182, 0.28);
-        border-radius: 18px;
-        box-shadow: 0 10px 24px -18px rgba(86, 108, 180, 0.45);
-      }
-
-      #line-sets details.line-group > summary {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        min-height: 46px;
-        padding: 11px 14px;
-        cursor: pointer;
-        list-style: none;
-      }
-
-      #line-sets details.line-group > summary::-webkit-details-marker {
-        display: none;
-      }
-
-      .line-group-name {
-        font-size: 13.5px;
-        font-weight: 600;
-        color: var(--ink);
-      }
-
-      .line-group-body {
-        padding: 0 12px 10px;
-      }
-
-      #line-sets details.line-cat {
-        padding: 8px 0;
-        border-top: 1px solid var(--line);
-      }
-
-      #line-sets details.line-cat:first-child {
-        border-top: 0;
-      }
-
-      #line-sets details.line-cat > summary {
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 8px;
-        padding: 6px 0;
-        cursor: pointer;
-        list-style: none;
-      }
-
-      #line-sets details.line-cat > summary::after {
-        flex: 0 0 auto;
-        width: 7px;
-        height: 7px;
-        margin: 0 2px 0 4px;
-        content: "";
-        border-right: 1.5px solid #8490ab;
-        border-bottom: 1.5px solid #8490ab;
-        transform: rotate(45deg);
-        transition: transform 0.2s ease;
-      }
-
-      #line-sets details.line-cat[open] > summary::after {
-        transform: rotate(-135deg);
-      }
-
-      #line-sets details.line-cat > summary::-webkit-details-marker {
-        display: none;
-      }
-
-      .line-title {
-        font-weight: 700;
-        color: var(--ink-2);
-      }
-
-      .line-progress {
-        margin-left: auto;
-        padding-left: 8px;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--muted);
-        white-space: nowrap;
-      }
-
-      .line-reset {
-        flex: 0 0 auto;
-        margin-left: auto;
-        padding: 5px 12px;
-        font-size: 12px;
-        color: #b3261e;
-        background: rgba(194, 47, 59, 0.08);
-        border: 1px solid rgba(194, 47, 59, 0.25);
-        border-radius: 999px;
-      }
-
-      .line-reset.danger-armed {
-        color: #fff;
-        background: linear-gradient(135deg, #ff8f8f, #e2556a);
-        border-color: rgba(255, 255, 255, 0.5);
-        box-shadow: 0 8px 18px -12px rgba(226, 85, 106, 0.8);
-      }
-
-      #line-sets details.line-cat > .line-reset {
-        display: block;
-        width: fit-content;
-        margin: 4px 0 2px auto;
-      }
-
-      .line-add {
-        margin-top: 8px;
-      }
-
-      button.action.line-add {
-        padding: 8px 14px;
-        font-size: 12.5px;
-        font-weight: 600;
-        color: #6d7cff;
-        background: rgba(126, 150, 255, 0.1);
-        border: 1px solid rgba(126, 150, 255, 0.22);
-        box-shadow: none;
-      }
-
-      #line-sets .line-list {
-        max-height: 300px;
-        overflow-y: auto;
-      }
-
-      .search-bar {
-        margin: 0 0 12px;
-        padding: 10px;
-        background: rgba(255, 255, 255, 0.9);
-        border: 1px solid rgba(255, 255, 255, 0.92);
-        border-radius: 20px;
-        box-shadow: var(--shadow), 0 0 20px rgba(126, 150, 255, 0.1);
-      }
-
-      .search-bar[hidden] {
-        display: none;
-      }
-
-      .search-field {
-        position: relative;
-      }
-
-      #settings-search {
-        width: 100%;
-        padding: 11px 42px 11px 14px;
-        font: inherit;
-        color: var(--ink);
-        background: rgba(255, 255, 255, 0.72);
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        border-radius: 14px;
-      }
-
-      #settings-search:focus {
-        outline: none;
-        border-color: rgba(126, 150, 255, 0.7);
-        box-shadow: 0 0 0 4px rgba(126, 150, 255, 0.14);
-      }
-
-      .search-clear {
-        position: absolute;
-        top: 50%;
-        right: 8px;
-        width: 28px;
-        height: 28px;
-        padding: 0;
-        font-size: 16px;
-        line-height: 1;
-        color: #8a95b4;
-        background: rgba(255, 255, 255, 0.88);
-        border: 1px solid rgba(255, 255, 255, 0.95);
-        border-radius: 50%;
-        transform: translateY(-50%);
-      }
-
-      .search-results {
-        margin-top: 10px;
-      }
-
-      .search-results[hidden] {
-        display: none;
-      }
-
-      .search-item {
-        display: block;
-        width: 100%;
-        min-height: 42px;
-        margin-bottom: 8px;
-        padding: 10px 14px;
-        font: inherit;
-        font-size: 13px;
-        color: var(--ink-2);
-        text-align: left;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        background: rgba(255, 255, 255, 0.62);
-        border: 1px solid rgba(255, 255, 255, 0.92);
-        border-radius: 999px;
-      }
-
-      .search-item .search-group {
-        margin-right: 6px;
-        font-size: 12px;
-        color: var(--muted);
-      }
-
-      .search-item:last-child {
-        margin-bottom: 0;
-      }
-
-      .search-item:active {
-        background: rgba(126, 150, 255, 0.16);
-        border-color: rgba(126, 150, 255, 0.4);
-      }
-
-      .search-empty {
-        margin-top: 8px;
-        padding: 4px 6px;
-        font-size: 12px;
-        color: var(--muted);
-      }
-
-      #lines-search {
-        width: 100%;
-      }
-
-      .lines-search {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 8px;
-      }
-
-      .lines-search input {
-        flex: 1 1 auto;
-        min-width: 0;
-      }
-
-      .lines-clear {
-        flex: 0 0 auto;
-        width: 32px;
-        height: 32px;
-        font: inherit;
-        font-size: 16px;
-        line-height: 1;
-        color: #5a6478;
-        background: rgba(255, 255, 255, 0.7);
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        border-radius: 50%;
-      }
-
-      .lines-clear[hidden] {
-        display: none;
-      }
-
-      .is-target {
-        animation: target-flash 1.6s ease;
-      }
-
-      @keyframes target-flash {
-        0%,
-        100% {
-          background-color: transparent;
-        }
-        15%,
-        55% {
-          background-color: rgba(126, 150, 255, 0.14);
-        }
-      }
-
-      .disclaimer {
-        margin: 16px 2px 8px;
-        padding: 16px 18px;
-        border-radius: 18px;
-        background: rgba(255, 255, 255, 0.55);
-        border: 1px solid rgba(255, 255, 255, 0.8);
-        color: #5a6478;
-        font-size: 12px;
-        line-height: 1.75;
-      }
-
-      .disclaimer h2 {
-        margin: 0 0 6px;
-        font-size: 14px;
-        color: #3d4761;
-      }
-
-      .disclaimer-lead {
-        margin: 0 0 8px;
-        font-weight: 600;
-        color: #4a5570;
-      }
-
-      .disclaimer ol {
-        margin: 0;
-        padding-left: 18px;
-      }
-
-      .disclaimer li + li {
-        margin-top: 4px;
-      }
-
-      /* 黑夜主题：默认；白天沿用上方浅色玻璃 */
-      html[data-theme="dark"] {
-        color-scheme: dark;
-        --bg: #0c111c;
-        --ink: #e9edf9;
-        --ink-2: #c9d1e6;
-        --muted: #a3adc5;
-        --line: rgba(148, 163, 209, 0.16);
-        --accent: #8fa6ff;
-        --accent-2: #b9a3ff;
-        --accent-soft: rgba(143, 166, 255, 0.14);
-        --glass: linear-gradient(150deg, rgba(33, 42, 64, 0.86), rgba(23, 30, 47, 0.72));
-        --glass-soft: rgba(35, 44, 66, 0.66);
-        --field: rgba(25, 32, 50, 0.78);
-        --shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.72), 0 2px 10px rgba(0, 0, 0, 0.4);
-        --halo: 0 0 26px rgba(120, 146, 255, 0.12);
-      }
-
-      html[data-theme="dark"] body {
-        background:
-          radial-gradient(560px 380px at 8% -10%, rgba(96, 122, 255, 0.22), transparent 70%),
-          radial-gradient(480px 360px at 104% 0%, rgba(158, 120, 255, 0.18), transparent 72%),
-          radial-gradient(460px 340px at -8% 46%, rgba(64, 200, 205, 0.1), transparent 70%),
-          radial-gradient(500px 380px at 106% 60%, rgba(255, 150, 130, 0.08), transparent 72%),
-          radial-gradient(440px 340px at 50% 108%, rgba(110, 130, 240, 0.12), transparent 74%),
-          var(--bg);
-      }
-
-      html[data-theme="dark"] header,
-      html[data-theme="dark"] details.group {
-        border-color: rgba(130, 150, 210, 0.24);
-        box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--halo);
-      }
-
-      html[data-theme="dark"] h1 .brand-icon,
-      html[data-theme="dark"] .group-icon {
-        color: #9fb2ff;
-        background: linear-gradient(145deg, rgba(120, 148, 255, 0.22), rgba(160, 130, 255, 0.14));
-        border-color: rgba(140, 162, 230, 0.24);
-        box-shadow: 0 8px 16px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      }
-
-      html[data-theme="dark"] h1 .ver {
-        color: #a8b6ff;
-        background: rgba(120, 148, 255, 0.16);
-        border-color: rgba(130, 155, 255, 0.28);
-      }
-
-      html[data-theme="dark"] .search-toggle,
-      html[data-theme="dark"] .theme-toggle {
-        color: #b3c0ff;
-        background: rgba(38, 47, 70, 0.72);
-        border-color: rgba(132, 152, 214, 0.26);
-        box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      }
-
-      html[data-theme="dark"] .search-toggle[aria-expanded="true"] {
-        color: #fff;
-        background: linear-gradient(135deg, #7d9bff, #a78bfa);
-        border-color: rgba(180, 196, 255, 0.35);
-      }
-
-      html[data-theme="dark"] details.group > summary:active {
-        background: rgba(255, 255, 255, 0.05);
-      }
-
-      html[data-theme="dark"] .group-arrow,
-      html[data-theme="dark"] #line-sets details.line-cat > summary::after {
-        border-color: #7f8bab;
-      }
-
-      html[data-theme="dark"] .row > .label {
-        color: var(--ink);
-      }
-
-      html[data-theme="dark"] .size-note {
-        color: #a8b6ff;
-      }
-
-      html[data-theme="dark"] .value {
-        color: #a8b3cc;
-      }
-
-      html[data-theme="dark"] .line-no {
-        color: #98a2bd;
-      }
-
-      html[data-theme="dark"] input[type="range"]::-webkit-slider-thumb {
-        background: #dfe6ff;
-        border-color: rgba(140, 162, 255, 0.55);
-        box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.8);
-      }
-
-      html[data-theme="dark"] input[type="checkbox"] {
-        background: rgba(90, 104, 140, 0.4);
-        border-color: rgba(140, 158, 210, 0.28);
-        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
-      }
-
-      html[data-theme="dark"] input[type="checkbox"]::after {
-        background: #e6ebff;
-        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5), inset 0 -1px 1px rgba(255, 255, 255, 0.2);
-      }
-
-      html[data-theme="dark"] input[type="checkbox"]:checked {
-        border-color: rgba(150, 170, 255, 0.55);
-        box-shadow: 0 0 16px rgba(126, 150, 255, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.25);
-      }
-
-      html[data-theme="dark"] select,
-      html[data-theme="dark"] textarea,
-      html[data-theme="dark"] input[type="text"],
-      html[data-theme="dark"] input[type="search"] {
-        border-color: rgba(130, 148, 205, 0.24);
-        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.25);
-      }
-
-      html[data-theme="dark"] .bodies button {
-        color: var(--ink-2);
-        background: rgba(40, 49, 72, 0.62);
-        border-color: rgba(132, 150, 210, 0.22);
-        box-shadow: 0 8px 16px -12px rgba(0, 0, 0, 0.7);
-      }
-
-      html[data-theme="dark"] .bodies button[aria-pressed="true"] {
-        color: #fff;
-        background: linear-gradient(135deg, #7d9bff, #a78bfa);
-        border-color: rgba(180, 196, 255, 0.35);
-      }
-
-      html[data-theme="dark"] .palettes button {
-        color: var(--muted);
-      }
-
-      html[data-theme="dark"] .palettes button[aria-pressed="true"] {
-        color: var(--ink);
-      }
-
-      html[data-theme="dark"] .palettes .dot {
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 2px rgba(132, 150, 210, 0.28), 0 6px 12px -8px rgba(0, 0, 0, 0.8);
-      }
-
-      html[data-theme="dark"] .palettes button[aria-pressed="true"] .dot {
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 2px #0c111c, 0 0 0 4px #7d9bff, 0 6px 14px -6px rgba(104, 120, 255, 0.9);
-      }
-
-      html[data-theme="dark"] button.action.group-reset {
-        color: #ff9aa2;
-        background: rgba(194, 47, 59, 0.14);
-        border-color: rgba(255, 120, 130, 0.28);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 20px -16px rgba(0, 0, 0, 0.8);
-      }
-
-      html[data-theme="dark"] button.action.danger-armed {
-        color: #fff;
-        background: linear-gradient(135deg, #ff8f8f, #e2556a);
-        border-color: rgba(255, 190, 190, 0.35);
-      }
-
-      html[data-theme="dark"] .diag {
-        background: rgba(36, 45, 68, 0.6);
-        border-color: rgba(130, 148, 206, 0.2);
-      }
-
-      html[data-theme="dark"] .status-timeline {
-        background: rgba(36, 45, 68, 0.6);
-        border-color: rgba(130, 148, 206, 0.2);
-      }
-
-      html[data-theme="dark"] .line-item input[type="text"] {
-        background: rgba(26, 33, 52, 0.9);
-        border-color: rgba(130, 148, 206, 0.22);
-        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
-      }
-
-      html[data-theme="dark"] .line-del {
-        color: #98a2bd;
-        background: rgba(38, 47, 70, 0.72);
-        border-color: rgba(130, 148, 206, 0.22);
-      }
-
-      html[data-theme="dark"] .line-del:hover {
-        color: #ff9aa2;
-        background: rgba(120, 40, 55, 0.45);
-      }
-
-      html[data-theme="dark"] #line-sets details.line-group {
-        background: rgba(34, 42, 63, 0.5);
-        border-color: rgba(130, 148, 206, 0.2);
-        box-shadow: none;
-      }
-
-      html[data-theme="dark"] .line-reset {
-        color: #ff9aa2;
-        background: rgba(194, 47, 59, 0.14);
-        border-color: rgba(255, 120, 130, 0.28);
-      }
-
-      html[data-theme="dark"] button.action.line-add {
-        color: #a8b6ff;
-        background: rgba(126, 150, 255, 0.12);
-        border-color: rgba(126, 150, 255, 0.26);
-      }
-
-      html[data-theme="dark"] .line-reset.danger-armed {
-        color: #fff;
-        background: linear-gradient(135deg, #ff8f8f, #e2556a);
-        border-color: rgba(255, 190, 190, 0.35);
-      }
-
-      html[data-theme="dark"] .search-bar {
-        background: rgba(31, 39, 60, 0.9);
-        border-color: rgba(130, 148, 206, 0.22);
-        box-shadow: var(--shadow), 0 0 20px rgba(90, 120, 255, 0.12);
-      }
-
-      html[data-theme="dark"] #settings-search {
-        background: rgba(26, 33, 52, 0.78);
-        border-color: rgba(130, 148, 206, 0.24);
-      }
-
-      html[data-theme="dark"] .search-clear,
-      html[data-theme="dark"] .lines-clear {
-        color: #9aa6c4;
-        background: rgba(38, 47, 70, 0.85);
-        border-color: rgba(130, 148, 206, 0.24);
-      }
-
-      html[data-theme="dark"] .search-item {
-        background: rgba(37, 46, 68, 0.66);
-        border-color: rgba(130, 148, 206, 0.2);
-      }
-
-      html[data-theme="dark"] .search-item:active {
-        background: rgba(126, 150, 255, 0.16);
-        border-color: rgba(126, 150, 255, 0.36);
-      }
-
-      html[data-theme="dark"] .disclaimer {
-        background: rgba(33, 41, 61, 0.6);
-        border-color: rgba(130, 148, 206, 0.2);
-        color: #a9b2c9;
-      }
-
-      html[data-theme="dark"] .disclaimer h2 {
-        color: #d8def0;
-      }
-
-      html[data-theme="dark"] .disclaimer-lead {
-        color: #c6cde2;
-      }
-    </style>
+    <link rel="stylesheet" href="./styles/config2.css?v=0.13.3">
+    <link rel="stylesheet" href="./styles/config2-layout.css?v=0.13.3">
     <script src="/__aicode/aicode.js"></script>
   </head>
   <body>
     <header>
-      <h1><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9 19.5 10.8 13.8 12.6 12 18 10.2 12.6 4.5 10.8 10.2 9Z"></path><path d="M18.4 15.6 19.3 18l2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z"></path></svg></span>米游桌宠 <span class="ver">0.13.2</span></h1>
+      <h1><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9 19.5 10.8 13.8 12.6 12 18 10.2 12.6 4.5 10.8 10.2 9Z"></path><path d="M18.4 15.6 19.3 18l2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z"></path></svg></span>米游桌宠 <span class="ver">0.13.3</span></h1>
       <div class="header-tools">
         <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换到白天">
           <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -1451,25 +21,21 @@
             <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"></path>
           </svg>
         </button>
-        <button
-          type="button"
-          class="search-toggle"
-          id="search-toggle"
-          aria-label="搜索设置"
-          aria-expanded="false"
-          aria-controls="search-bar"
-        >
+        <button type="button" class="search-toggle" id="search-toggle" aria-label="搜索设置" aria-expanded="false" aria-controls="search-bar">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <circle cx="10.8" cy="10.8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"></circle>
             <path d="M15.6 15.6 21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
           </svg>
         </button>
       </div>
-    </header>
+    </header><section class="config-status" aria-label="当前编辑与保存状态"><strong id="editing-body">正在加载设置…</strong><span id="save-state" role="status" aria-live="polite">正在读取…</span><button type="button" id="save-retry" hidden>重新保存</button></section>
+
+    <p class="hint" id="build-notice" role="status" hidden></p>
+    <p class="hint" id="config-error" role="alert" hidden></p>
 
     <section class="search-bar" id="search-bar" hidden>
       <div class="search-field">
-        <input type="search" id="settings-search" placeholder="搜索设置项或台词" autocomplete="off" />
+        <input type="search" id="settings-search" placeholder="搜索设置项或台词" autocomplete="off">
         <button type="button" class="search-clear" id="search-clear" aria-label="清空搜索" hidden>×</button>
       </div>
       <div class="search-results" id="search-results" hidden>
@@ -1477,204 +43,113 @@
       </div>
     </section>
 
-    <details class="group" open>
-      <summary>
-        <span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="3"></rect><path d="M9 20h6M12 16.5V20"></path></svg></span>
-        <span class="group-title">显示</span>
-        <span class="group-desc">启用 · 显示时机</span>
-        <span class="group-arrow"></span>
-      </summary>
-      <div class="group-body">
-        <div class="row">
-          <div class="label">启用悬浮窗<span class="hint">关闭后桌宠窗口会被移除</span></div>
-          <input type="checkbox" id="en-enabled" />
-        </div>
-        <div class="row">
-          <div class="label">显示时机</div>
+
+
+
+
+
+
+
+
+    <details class="group" data-section="appearance" open><summary><span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="4"></rect><path d="M9 17h6M9 8h.01M15 8h.01M9 11c1.5 1.4 4.5 1.4 6 0"></path></svg></span><span class="group-title">桌宠与外观</span><span class="group-desc">本体选择、大小与颜色</span><span class="group-arrow"></span></summary><div class="group-body"><div class="row" data-setting="en-enabled">
+          <label class="label" for="en-enabled">启用悬浮窗<span class="hint">关闭后桌宠窗口会被移除</span></label>
+          <input type="checkbox" id="en-enabled">
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="vis-policy">
+          <label class="label" for="vis-policy">显示时机</label>
           <select id="vis-policy">
             <option value="always">始终显示</option>
             <option value="foreground">仅 App 前台</option>
             <option value="background">仅 App 后台</option>
           </select>
-        </div>
-      </div>
-    </details>
-
-    <details class="group">
-      <summary>
-        <span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18h1.4a1.9 1.9 0 0 0 1.4-3.2 1.9 1.9 0 0 1 1.4-3.2H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3Z"></path><circle cx="8" cy="9" r="1"></circle><circle cx="12" cy="7.2" r="1"></circle><circle cx="16" cy="9" r="1"></circle></svg></span>
-        <span class="group-title">外观</span>
-        <span class="group-desc">本体 · 尺寸 · 透明度 · 颜色 · 外框虚线</span>
-        <span class="group-arrow"></span>
-      </summary>
-      <div class="group-body">
-        <div class="row">
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="bodies">
           <div class="label">本体</div>
           <div class="bodies" id="bodies"></div>
-        </div>
-        <div class="hint">尺寸、配色、浮动、眨眼、特效与台词按本体独立保存；气泡、行为、睡眠等通用项两个本体共用</div>
-        <div class="row">
-          <div class="label">尺寸<span class="hint">相对基准 204 × 196 缩放，越小越不挡内容</span></div>
-          <input type="range" id="size-pct" min="35" max="130" step="5" />
+        </div><div class="row range-row" data-setting="size-pct">
+          <label class="label" for="size-pct">桌宠大小<span class="hint">越小越不挡住其他内容</span></label>
+          <input type="range" id="size-pct" min="35" max="130" step="5">
           <span class="value" id="size-pct-value"></span>
-        </div>
-        <div class="size-note" id="size-note" hidden>尺寸已改，若窗口没变请点重建</div>
-        <div class="row">
-          <div class="label">本体不透明度<span class="hint">越低越透明，30 为最透</span></div>
-          <input type="range" id="art-opacity" min="30" max="100" step="5" />
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="size-note" id="size-note" hidden>尺寸已改，若窗口没变请点重建</div><div class="row range-row" data-setting="art-opacity">
+          <label class="label" for="art-opacity">桌宠不透明度<span class="hint">100% 最清晰，数值越低越透明</span></label>
+          <input type="range" id="art-opacity" min="30" max="100" step="5">
           <span class="value" id="art-opacity-value"></span>
-        </div>
-        <div class="row row-colors" data-fairy-only>
+        <span class="scope-tag">两个本体共用</span></div><div class="row row-colors" data-fairy-only data-setting="palettes">
           <div class="label">颜色</div>
           <div class="palettes" id="palettes"></div>
-        </div>
-        <div class="row row-colors" data-fairy-only>
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row row-colors" data-fairy-only data-setting="alert-palettes">
           <div class="label">警示时本体颜色<span class="hint">到点提醒与服务端重试时切换的配色</span></div>
           <div class="palettes" id="alert-palettes"></div>
-        </div>
-        <div class="row">
-          <div class="label">外框虚线<span class="hint">显示当前本体的范围虚线</span></div>
-          <input type="checkbox" id="outline-enabled" />
-        </div>
-        <button type="button" class="action group-reset" data-reset="appearance">重置本组</button>
-      </div>
-    </details>
-
-    <details class="group">
-      <summary>
-        <span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H10l-4 3.5V16H6.5A2.5 2.5 0 0 1 4 13.5Z"></path></svg></span>
-        <span class="group-title">气泡</span>
-        <span class="group-desc">大小 · 透明度 · 字号 · 颜色 · 时长</span>
-        <span class="group-arrow"></span>
-      </summary>
-      <div class="group-body">
-        <div class="row">
-          <div class="label">气泡大小</div>
-          <input type="range" id="bubble-size" min="70" max="130" step="5" />
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><button class="action group-reset" type="button" data-reset="appearance">重置本组</button><p class="hint">本组含共用选项，重置也会影响另一个本体的显示设置与不透明度。</p></div></details><details class="group" data-section="interaction"><summary><span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V5a2 2 0 0 1 4 0v6l2-2a2 2 0 0 1 3 0l2 2a3 3 0 0 1 .7 3L18 19a3 3 0 0 1-2.8 2H11a4 4 0 0 1-3-1.4L4 15a2 2 0 0 1 3-2.6l1 1"></path></svg></span><span class="group-title">动作与互动</span><span class="group-desc">拖动、贴边与自然动作</span><span class="group-arrow"></span></summary><div class="group-body"><div class="row range-row" data-setting="bob-px">
+          <label class="label" for="bob-px">浮动幅度</label>
+          <input type="range" id="bob-px" min="0" max="16" step="1">
+          <span class="value" id="bob-px-value"></span>
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row range-row" data-setting="bob-sec">
+          <label class="label" for="bob-sec">浮动周期<span class="hint">0 秒表示不浮动</span></label>
+          <input type="range" id="bob-sec" min="0" max="8" step="0.2">
+          <span class="value" id="bob-sec-value"></span>
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row range-row" data-setting="tilt">
+          <label class="label" for="tilt">倾斜角</label>
+          <input type="range" id="tilt" min="-12" max="12" step="1">
+          <span class="value" id="tilt-value"></span>
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row range-row" data-fairy-only data-setting="blink-sec">
+          <label class="label" for="blink-sec">眨眼间隔</label>
+          <input type="range" id="blink-sec" min="2" max="20" step="0.2">
+          <span class="value" id="blink-sec-value"></span>
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row range-row" data-fairy-only data-setting="blink-jitter">
+          <label class="label" for="blink-jitter">眨眼时间随机变化<span class="hint">让每次眨眼间隔稍有不同</span></label>
+          <input type="range" id="blink-jitter" min="0" max="80" step="5">
+          <span class="value" id="blink-jitter-value"></span>
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row range-row" data-fairy-only data-setting="blink-double">
+          <label class="label" for="blink-double">连眨概率</label>
+          <input type="range" id="blink-double" min="0" max="60" step="1">
+          <span class="value" id="blink-double-value"></span>
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row" data-paimon-only data-setting="cape-enabled">
+          <label class="label" for="cape-enabled">披风摆动<span class="hint">关闭后立绘保持静止</span></label>
+          <input type="checkbox" id="cape-enabled">
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row" data-setting="click-speak">
+          <label class="label" for="click-speak">单击说话</label>
+          <input type="checkbox" id="click-speak">
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="fling-enabled">
+          <label class="label" for="fling-enabled">惯性甩出<span class="hint">快速甩动后继续滑行、撞边反弹；关闭后松手即停</span></label>
+          <input type="checkbox" id="fling-enabled">
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="edge-snap">
+          <label class="label" for="edge-snap">靠近边缘时自动吸附<span class="hint">在屏幕边缘附近松手时吸附</span></label>
+          <input type="checkbox" id="edge-snap">
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="edge-hide">
+          <label class="label" for="edge-hide">贴边半掩<span class="hint">贴边一段时间后缩出一半，点击或拖动恢复</span></label>
+          <input type="checkbox" id="edge-hide">
+        <span class="scope-tag">两个本体共用</span></div><button class="action group-reset" type="button" data-reset="interaction">重置本组</button></div></details><details class="group" data-section="speech"><summary><span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H10l-4 3.5V16H6.5A2.5 2.5 0 0 1 4 13.5Z"></path><path d="M8 10h.01M12 10h.01M16 10h.01" stroke-width="2.4"></path></svg></span><span class="group-title">说话与气泡</span><span class="group-desc">气泡外观、闲聊与问候</span><span class="group-arrow"></span></summary><div class="group-body"><div class="row range-row" data-setting="bubble-size">
+          <label class="label" for="bubble-size">气泡大小</label>
+          <input type="range" id="bubble-size" min="70" max="130" step="5">
           <span class="value" id="bubble-size-value"></span>
-        </div>
-        <div class="row">
-          <div class="label">气泡透明度<span class="hint">0 为完全不透明，80 最透</span></div>
-          <input type="range" id="bubble-transparency" min="0" max="80" step="5" />
+        <span class="scope-tag">两个本体共用</span></div><div class="row range-row" data-setting="bubble-transparency">
+          <label class="label" for="bubble-transparency">气泡不透明度<span class="hint">100% 最清晰，数值越低越透明</span></label>
+          <input type="range" id="bubble-transparency" min="20" max="100" step="5">
           <span class="value" id="bubble-transparency-value"></span>
-        </div>
-        <div class="row">
-          <div class="label">台词字号</div>
-          <input type="range" id="bubble-font" min="8" max="18" step="0.5" />
+        <span class="scope-tag">两个本体共用</span></div><div class="row range-row" data-setting="bubble-font">
+          <label class="label" for="bubble-font">台词字号</label>
+          <input type="range" id="bubble-font" min="8" max="18" step="0.5">
           <span class="value" id="bubble-font-value"></span>
-        </div>
-        <div class="row">
-          <div class="label">台词加粗<span class="hint">气泡里的台词使用粗体显示</span></div>
-          <input type="checkbox" id="bubble-bold" />
-        </div>
-        <div class="row row-colors">
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="bubble-bold">
+          <label class="label" for="bubble-bold">台词加粗<span class="hint">气泡里的台词使用粗体显示</span></label>
+          <input type="checkbox" id="bubble-bold">
+        <span class="scope-tag">两个本体共用</span></div><div class="row row-colors" data-setting="bubble-colors">
           <div class="label">气泡颜色</div>
           <div class="palettes" id="bubble-colors"></div>
-        </div>
-        <div class="row row-colors">
+        <span class="scope-tag">两个本体共用</span></div><div class="row row-colors" data-setting="bubble-alert-colors">
           <div class="label">警示颜色<span class="hint">到点提醒与服务端重试时的气泡颜色</span></div>
           <div class="palettes" id="bubble-alert-colors"></div>
-        </div>
-        <div class="row row-colors">
+        <span class="scope-tag">两个本体共用</span></div><div class="row row-colors" data-setting="bubble-text-colors">
           <div class="label">台词颜色</div>
           <div class="palettes" id="bubble-text-colors"></div>
-        </div>
-        <div class="row">
-          <div class="label">外框虚线<span class="hint">显示气泡窗口的实际范围</span></div>
-          <input type="checkbox" id="bubble-outline" />
-        </div>
-        <div class="row">
-          <div class="label">展示时长</div>
-          <input type="range" id="bubble-duration" min="0.1" max="5" step="0.1" />
+        <span class="scope-tag">两个本体共用</span></div><div class="row range-row" data-setting="bubble-duration">
+          <label class="label" for="bubble-duration">展示时长</label>
+          <input type="range" id="bubble-duration" min="0.1" max="5" step="0.1">
           <span class="value" id="bubble-duration-value"></span>
-        </div>
-        <div class="row">
-          <div class="label">AI 工作时显示状态<span class="hint">思考、工具、完成等场景各有一组台词</span></div>
-          <input type="checkbox" id="status-bubble" />
-        </div>
-        <div class="row">
-          <div class="label">状态行数<span class="hint">当前状态 + 之前动作，最多 5 行</span></div>
-          <input type="range" id="status-lines" min="1" max="5" step="1" />
-          <span class="value" id="status-lines-value"></span>
-        </div>
-        <div class="row">
-          <div class="label">工作陪聊间隔<span class="hint">AI 连续工作时多久说一句；0 秒为关闭</span></div>
-          <input type="range" id="working-sec" min="0" max="300" step="30" />
-          <span class="value" id="working-sec-value"></span>
-        </div>
-        <div class="row">
-          <div class="label">回到前台时问候</div>
-          <input type="checkbox" id="greet-enabled" />
-        </div>
-        <div class="hint">气泡高度按台词行数自动调整；字号是缩放前的基准值，实际显示还会乘气泡大小。展示时长（0.1–5 秒）只作用于点击台词等普通气泡，AI 工作状态气泡由状态逻辑控制。</div>
-        <button type="button" class="action group-reset" data-reset="bubble">重置本组</button>
-      </div>
-    </details>
-
-    <details class="group">
-      <summary>
-        <span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V6a1.5 1.5 0 0 1 3 0v5"></path><path d="M12 11V8.5a1.5 1.5 0 0 1 3 0V11"></path><path d="M15 11v-1a1.5 1.5 0 0 1 3 0v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-3a1.5 1.5 0 0 1 3 0v2"></path></svg></span>
-        <span class="group-title">行为</span>
-        <span class="group-desc">浮动 · 眨眼 · 交互 · 闲聊 · 休眠</span>
-        <span class="group-arrow"></span>
-      </summary>
-      <div class="group-body">
-        <div class="row">
-          <div class="label">浮动幅度</div>
-          <input type="range" id="bob-px" min="0" max="16" step="1" />
-          <span class="value" id="bob-px-value"></span>
-        </div>
-        <div class="row">
-          <div class="label">浮动周期<span class="hint">0 秒表示不浮动</span></div>
-          <input type="range" id="bob-sec" min="0" max="8" step="0.2" />
-          <span class="value" id="bob-sec-value"></span>
-        </div>
-        <div class="row">
-          <div class="label">倾斜角</div>
-          <input type="range" id="tilt" min="-12" max="12" step="1" />
-          <span class="value" id="tilt-value"></span>
-        </div>
-        <div class="row" data-fairy-only>
-          <div class="label">眨眼间隔</div>
-          <input type="range" id="blink-sec" min="2" max="20" step="0.2" />
-          <span class="value" id="blink-sec-value"></span>
-        </div>
-        <div class="row" data-fairy-only>
-          <div class="label">间隔抖动</div>
-          <input type="range" id="blink-jitter" min="0" max="80" step="5" />
-          <span class="value" id="blink-jitter-value"></span>
-        </div>
-        <div class="row" data-fairy-only>
-          <div class="label">连眨概率</div>
-          <input type="range" id="blink-double" min="0" max="60" step="1" />
-          <span class="value" id="blink-double-value"></span>
-        </div>
-        <div class="row" data-paimon-only>
-          <div class="label">披风摆动<span class="hint">关闭后立绘保持静止</span></div>
-          <input type="checkbox" id="cape-enabled" />
-        </div>
-        <div class="row">
-          <div class="label">单击说话</div>
-          <input type="checkbox" id="click-speak" />
-        </div>
-        <div class="row">
-          <div class="label">惯性甩出<span class="hint">快速甩动后继续滑行、撞边反弹；关闭后松手即停</span></div>
-          <input type="checkbox" id="fling-enabled" />
-        </div>
-        <div class="row">
-          <div class="label">边缘贴边<span class="hint">松手后自动吸附到最近的屏幕边缘</span></div>
-          <input type="checkbox" id="edge-snap" />
-        </div>
-        <div class="row">
-          <div class="label">贴边半掩<span class="hint">贴边一段时间后缩出一半，点击或拖动恢复</span></div>
-          <input type="checkbox" id="edge-hide" />
-        </div>
-        <div class="row">
-          <div class="label">闲聊<span class="hint">闲置时每隔一段时间自己说一句</span></div>
-          <input type="checkbox" id="whisper-enabled" />
-        </div>
-        <div class="row">
-          <div class="label">闲聊间隔</div>
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="whisper-enabled">
+          <label class="label" for="whisper-enabled">闲聊<span class="hint">闲置时每隔一段时间自己说一句</span></label>
+          <input type="checkbox" id="whisper-enabled">
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="whisper-sec">
+          <label class="label" for="whisper-sec">闲聊间隔</label>
           <select id="whisper-sec">
             <option value="1">1 秒</option>
             <option value="5">5 秒</option>
@@ -1682,102 +157,79 @@
             <option value="30">30 秒</option>
             <option value="60">1 分钟</option>
           </select>
-        </div>
-        <div class="row">
-          <div class="label">闲置后休眠<span class="hint">闭眼、变暗、停摆；点一下或拖动唤醒</span></div>
-          <input type="checkbox" id="sleep-enabled" />
-        </div>
-        <div class="row">
-          <div class="label">休眠闲置时长<span class="hint">30 秒到 30 分钟，滑动选择</span></div>
-          <input type="range" id="sleep-min" min="0" max="8" step="1" />
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="greet-enabled">
+          <label class="label" for="greet-enabled">回到前台时问候</label>
+          <input type="checkbox" id="greet-enabled">
+        <span class="scope-tag">两个本体共用</span></div><button class="action group-reset" type="button" data-reset="speech">重置本组</button></div></details><details class="group" data-section="ai"><summary><span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="4"></rect><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"></path></svg></span><span class="group-title">AI 状态与提醒</span><span class="group-desc">工作状态、陪聊与完成提醒</span><span class="group-arrow"></span></summary><div class="group-body"><div class="row" data-setting="status-bubble">
+          <label class="label" for="status-bubble">AI 工作时显示状态<span class="hint">思考、工具、完成等场景各有一组台词</span></label>
+          <input type="checkbox" id="status-bubble">
+        <span class="scope-tag">两个本体共用</span></div><div class="row range-row" data-setting="status-lines">
+          <label class="label" for="status-lines">状态行数<span class="hint">当前状态 + 之前动作，最多 5 行</span></label>
+          <input type="range" id="status-lines" min="1" max="5" step="1">
+          <span class="value" id="status-lines-value"></span>
+        <span class="scope-tag">两个本体共用</span></div><div class="row range-row" data-setting="working-sec">
+          <label class="label" for="working-sec">工作陪聊间隔<span class="hint">AI 连续工作时多久说一句；0 秒为关闭</span></label>
+          <input type="range" id="working-sec" min="0" max="300" step="30">
+          <span class="value" id="working-sec-value"></span>
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="half-eye">
+          <label class="label" for="half-eye">AI 工作时半睁眼</label>
+          <input type="checkbox" id="half-eye">
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row" data-setting="scan">
+          <label class="label" for="scan">扫描光</label>
+          <input type="checkbox" id="scan">
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row range-row" data-setting="hold-ms">
+          <label class="label" for="hold-ms">工作结束后保持动画的时间<span class="hint">AI 工作结束后多久恢复待机</span></label>
+          <input type="range" id="hold-ms" min="0" max="6000" step="100">
+          <span class="value" id="hold-ms-value"></span>
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="task-alert">
+          <label class="label" for="task-alert">完成 / 出错提醒<span class="hint">出错时本体持续红色直到点击；完成时短闪 3 秒</span></label>
+          <input type="checkbox" id="task-alert">
+        <span class="scope-tag">两个本体共用</span></div><button class="action group-reset" type="button" data-reset="ai">重置本组</button></div></details><details class="group" data-section="sleep"><summary><span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.2A8.6 8.6 0 0 1 10.8 3a8.8 8.8 0 1 0 9.7 10.2Z"></path><path d="m16 3 .5 1.5L18 5l-1.5.5L16 7l-.5-1.5L14 5l1.5-.5Z"></path></svg></span><span class="group-title">休眠与省电</span><span class="group-desc">闲置休眠与视觉特效</span><span class="group-arrow"></span></summary><div class="group-body"><div class="row" data-setting="sleep-enabled">
+          <label class="label" for="sleep-enabled">闲置后休眠<span class="hint">闭眼、变暗、停摆；点一下或拖动唤醒</span></label>
+          <input type="checkbox" id="sleep-enabled">
+        <span class="scope-tag">两个本体共用</span></div><div class="row range-row" data-setting="sleep-min">
+          <label class="label" for="sleep-min">休眠闲置时长<span class="hint">30 秒到 30 分钟，滑动选择</span></label>
+          <input type="range" id="sleep-min" min="0" max="8" step="1">
           <span class="value" id="sleep-min-value"></span>
-        </div>
-        <div class="row">
-          <div class="label">完成 / 出错提醒<span class="hint">出错时本体持续红色直到点击；完成时短闪 3 秒</span></div>
-          <input type="checkbox" id="task-alert" />
-        </div>
-        <button type="button" class="action group-reset" data-reset="behavior">重置本组</button>
-      </div>
-    </details>
-
-    <details class="group">
+        <span class="scope-tag">两个本体共用</span></div><div class="row" data-setting="perf-grain">
+          <label class="label" for="perf-grain">噪点颗粒<span class="hint">关闭可省电</span></label>
+          <input type="checkbox" id="perf-grain">
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row" data-setting="perf-glow">
+          <label class="label" for="perf-glow">外发光</label>
+          <input type="checkbox" id="perf-glow">
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><div class="row" data-setting="perf-glitch">
+          <label class="label" for="perf-glitch">待机花屏</label>
+          <input type="checkbox" id="perf-glitch">
+        <span class="scope-tag" data-body-scope="">本体独立</span></div><button class="action group-reset" type="button" data-reset="sleep">重置本组</button></div></details><details class="group" data-section="lines">
       <summary>
-        <span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5h9M8 9.5h9M8 14.5h5"></path><path d="M4.6 4.5h.01M4.6 9.5h.01M4.6 14.5h.01M4.6 19.5h.01M8 19.5h6"></path></svg></span>
+        <span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15M6 8h3M6 12h3M15 8h3M15 12h3"></path></svg></span>
         <span class="group-title">台词库</span>
         <span class="group-desc">分组浏览 · 逐句编辑</span>
         <span class="group-arrow"></span>
       </summary>
       <div class="group-body">
         <div class="lines-search">
-          <input type="search" id="lines-search" placeholder="搜索台词或分类" autocomplete="off" />
+          <input type="search" id="lines-search" placeholder="搜索台词或分类" autocomplete="off">
           <button type="button" class="lines-clear" id="lines-clear" aria-label="清空搜索" hidden>×</button>
         </div>
         <div class="hint" style="margin-bottom: 8px">
-          台词按场景分组，改动即时保存。状态类只取第一句，支持 {elapsed} 耗时、{count} 次数、{action} 工具动作、{error} 错误描述。工具动作在最后一组「工具调用类」里，可逐条改名。
+          场景台词和状态样式按当前本体独立保存；工具动作名称由两个本体共用。改动自动保存。状态类只取第一句，支持 {elapsed} 耗时、{count} 次数、{action} 工具动作、{error} 错误描述。工具动作在最后一组「工具调用类」里，可逐条改名。
         </div>
         <div id="line-sets"></div>
         <div class="search-empty" id="lines-empty" hidden>没有匹配的台词。</div>
         <button type="button" class="action group-reset" data-reset="lines">重置本组</button>
-      </div>
-    </details>
-
-    <details class="group" data-fairy-only>
+      <details class="template-help"><summary class="subheading">模板参数是什么意思？</summary><p class="hint">状态台词中的参数会自动替换：{elapsed} 是耗时，{count} 是次数，{action} 是当前动作，{error} 是错误描述。保留大括号和英文名称；普通台词可直接写文字。</p></details></div>
+    </details><details class="group" data-section="advanced">
       <summary>
-        <span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5.5 13.5H11l-1 7.5 8-11H12.5Z"></path></svg></span>
-        <span class="group-title">工作态</span>
-        <span class="group-desc">半睁眼 · 扫描光 · 余韵</span>
-        <span class="group-arrow"></span>
-      </summary>
-      <div class="group-body">
-        <div class="row">
-          <div class="label">AI 工作时半睁眼</div>
-          <input type="checkbox" id="half-eye" />
-        </div>
-        <div class="row">
-          <div class="label">扫描光</div>
-          <input type="checkbox" id="scan" />
-        </div>
-        <div class="row">
-          <div class="label">结束余韵</div>
-          <input type="range" id="hold-ms" min="0" max="6000" step="100" />
-          <span class="value" id="hold-ms-value"></span>
-        </div>
-        <button type="button" class="action group-reset" data-reset="work">重置本组</button>
-      </div>
-    </details>
-
-    <details class="group" data-fairy-only>
-      <summary>
-        <span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16a8 8 0 1 1 16 0"></path><path d="M12 13.5 15.5 10"></path><circle cx="12" cy="16" r="1.6"></circle></svg></span>
-        <span class="group-title">性能</span>
-        <span class="group-desc">噪点 · 发光 · 花屏</span>
-        <span class="group-arrow"></span>
-      </summary>
-      <div class="group-body">
-        <div class="row">
-          <div class="label">噪点颗粒<span class="hint">关闭可省电</span></div>
-          <input type="checkbox" id="perf-grain" />
-        </div>
-        <div class="row">
-          <div class="label">外发光</div>
-          <input type="checkbox" id="perf-glow" />
-        </div>
-        <div class="row">
-          <div class="label">待机花屏</div>
-          <input type="checkbox" id="perf-glitch" />
-        </div>
-      </div>
-    </details>
-
-    <details class="group">
-      <summary>
-        <span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6v5.5c0 4.2-2.9 7.3-7 8.8-4.1-1.5-7-4.6-7-8.8V6Z"></path><path d="m9 12 2 2 4-4"></path></svg></span>
-        <span class="group-title">诊断与重置</span>
-        <span class="group-desc">窗口 · 尺寸 · 位置 · 重置</span>
+        <span class="group-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h16"></path><circle cx="8" cy="5" r="2" fill="var(--bg, #f4f6fb)"></circle><circle cx="16" cy="12" r="2" fill="var(--bg, #f4f6fb)"></circle><circle cx="10" cy="19" r="2" fill="var(--bg, #f4f6fb)"></circle></svg></span>
+        <span class="group-title">帮助与高级设置</span>
+        <span class="group-desc">排查窗口问题与调试工具</span>
         <span class="group-arrow"></span>
       </summary>
       <div class="group-body">
         <dl class="diag">
+          <dt>构建信息</dt>
+          <dd id="build-status">正在核对…</dd>
           <dt>窗口</dt>
           <dd id="diag-overlay">—</dd>
           <dt>本体尺寸</dt>
@@ -1793,12 +245,16 @@
         </dl>
         <ol class="status-timeline" id="status-timeline"></ol>
         <button type="button" class="action" id="btn-refresh">刷新状态</button>
+        <p class="hint">重建会关闭并重新打开桌宠窗口，用于加载新的页面脚本；不会重置设置。插件后台重载可能短暂中断状态显示，倒计时按已保存记录恢复。</p>
         <button type="button" class="action" id="btn-recreate">强制重建悬浮窗</button>
-        <button type="button" class="action" id="btn-reset">重置全部数据</button>
-      </div>
-    </details>
-
-    <section class="disclaimer">
+      <div class="row">
+          <label class="label" for="outline-enabled">外框虚线<span class="hint">显示当前本体的范围虚线</span></label>
+          <input type="checkbox" id="outline-enabled">
+        </div><div class="row">
+          <label class="label" for="bubble-outline">外框虚线<span class="hint">显示气泡窗口的实际范围</span></label>
+          <input type="checkbox" id="bubble-outline">
+        </div><section class="danger-zone"><h3 class="subheading">重置全部数据</h3><p class="hint">会清除两个本体的自定义设置与台词。窗口异常请先尝试上方的重建。</p><button type="button" class="action" id="btn-reset">重置全部数据</button></section></div>
+    </details><section class="disclaimer">
       <h2>免责声明</h2>
       <p class="disclaimer-lead">本插件主要发布于 AiCode 内部交流分享。</p>
       <ol>
@@ -1811,7 +267,7 @@
       </ol>
     </section>
 
-    <script src="./config2.js?v=0.13.2"></script>
+    <script src="./config2.js?v=0.13.3"></script>
     <div class="flash-toast" id="flash-toast" role="status" aria-live="polite"></div>
   </body>
 </html>

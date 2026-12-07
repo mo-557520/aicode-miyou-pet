@@ -1,0 +1,25 @@
+import { createModule as createPosition } from './pet/position.mjs';
+import { createModule as createBridge } from './pet/bridge.mjs';
+import { createModule as createAppearance } from './pet/appearance.mjs';
+import { createModule as createIdle } from './pet/idle.mjs';
+import { createModule as createGestures } from './pet/gestures.mjs';
+import { createModule as createMessages } from './pet/messages.mjs';
+import { createModule as createBoot } from './pet/boot.mjs';
+const modules = {};
+modules["position"] = createPosition(modules);
+modules["bridge"] = createBridge(modules);
+modules["appearance"] = createAppearance(modules);
+modules["idle"] = createIdle(modules);
+modules["gestures"] = createGestures(modules);
+modules["messages"] = createMessages(modules);
+modules["boot"] = createBoot(modules);
+modules["bridge"].initializeState();
+modules["appearance"].initializeState();
+modules["idle"].initializeState();
+modules["gestures"].initializeState();
+modules["position"].initializeState();
+modules["messages"].initializeState();
+modules["boot"].initializeState();
+modules["boot"].mount();
+
+export const pageModules = modules;

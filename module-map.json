@@ -1,0 +1,1368 @@
+[
+  {
+    "label": "runtime",
+    "base": "src/runtime",
+    "modules": [
+      {
+        "owner": "runtime",
+        "path": "src/runtime/runtime.mjs",
+        "functions": [
+          "pluginError"
+        ],
+        "state": [
+          "PLUGIN_VERSION"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "run-status",
+        "path": "src/runtime/run-status.mjs",
+        "functions": [
+          "pushPrevAction",
+          "hintFromArguments",
+          "hashText",
+          "noteHttpAttempt",
+          "formatSeconds",
+          "pickDuration",
+          "formatElapsed",
+          "fillTemplate",
+          "stateTemplate",
+          "latestActiveTool",
+          "isMainScope",
+          "noteRunContext",
+          "thinkingElapsedText",
+          "stripToolCount",
+          "runStateLine",
+          "toolLabel",
+          "toolStatusBase",
+          "toolActionText",
+          "errorLabel",
+          "refreshApproval",
+          "startStatusTicker",
+          "stopStatusTicker",
+          "clearActiveTools",
+          "deleteToolHints",
+          "setActiveTools",
+          "setToolHints",
+          "deleteActiveTools"
+        ],
+        "state": [
+          "busy",
+          "runStartedAt",
+          "requestStartedAt",
+          "lastRequestElapsed",
+          "runToolCount",
+          "runPhase",
+          "activeStateCategory",
+          "retryCount",
+          "retryLabel",
+          "statusTicker",
+          "activeTools",
+          "prevActionLines",
+          "lastThinkingBody",
+          "TOOL_HISTORY_DIVIDER",
+          "PREV_ACTION_MAX",
+          "currentMode",
+          "sessionId",
+          "waitingApproval",
+          "approvalWaitAccum",
+          "approvalWaitSince",
+          "voice",
+          "MODE_LINES",
+          "lastBubbleLog",
+          "lastBubbleLogAt",
+          "httpRetryKey",
+          "httpRetryAt",
+          "httpRetryCount",
+          "retrySuppressed",
+          "WAITING_TOOLS",
+          "SPECIAL_TOOL_KEYS",
+          "toolHints"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignBusy",
+          "assignLastBubbleLog",
+          "assignLastBubbleLogAt",
+          "assignRunPhase",
+          "assignRunStartedAt",
+          "assignRequestStartedAt",
+          "assignRunToolCount",
+          "assignRetrySuppressed",
+          "assignLastRequestElapsed",
+          "assignRetryCount",
+          "assignRetryLabel",
+          "assignHttpRetryKey",
+          "assignHttpRetryCount",
+          "assignPrevActionLines",
+          "assignLastThinkingBody",
+          "assignWaitingApproval",
+          "assignApprovalWaitAccum",
+          "assignApprovalWaitSince",
+          "assignActiveStateCategory"
+        ]
+      },
+      {
+        "owner": "lifecycle",
+        "path": "src/runtime/lifecycle.mjs",
+        "functions": [
+          "pushState",
+          "pushSettings",
+          "clearHold",
+          "scheduleHold",
+          "syncEnabled",
+          "applyVisibility",
+          "cancelPetRetry",
+          "schedulePetRetry",
+          "retryPetOverlay",
+          "initialize"
+        ],
+        "state": [
+          "holdTimer",
+          "previewUntil",
+          "previewTimer",
+          "statusTimer",
+          "busyNow",
+          "PET_RETRY_DELAYS",
+          "petRetryTimer",
+          "petRetryCount",
+          "petRetryGreet",
+          "petRetryRunning",
+          "initialized"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignInitialized",
+          "assignStatusTimer",
+          "assignPreviewUntil",
+          "assignPreviewTimer"
+        ]
+      },
+      {
+        "owner": "diagnostics",
+        "path": "src/runtime/diagnostics.mjs",
+        "functions": [
+          "logStatus",
+          "scheduleLogWrite",
+          "flushStatusLog",
+          "writeStatusFile",
+          "pushMetricsLog",
+          "shiftMetricsLog"
+        ],
+        "state": [
+          "metrics",
+          "metricsTimer",
+          "metricsLog",
+          "statusLog",
+          "statusLogTimer",
+          "statusLogWrite",
+          "statusLogRevision",
+          "statusLogSaved"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignMetrics"
+        ]
+      },
+      {
+        "owner": "bubble",
+        "path": "src/runtime/bubble.mjs",
+        "functions": [
+          "clearSayTimer",
+          "clearBubbleHide",
+          "currentPetPos",
+          "ensurePetPos",
+          "bubblePosition",
+          "showBubble",
+          "waitBubbleReady",
+          "hideBubble",
+          "typingDuration",
+          "showSayLine",
+          "pushStatus",
+          "showStatusBubble",
+          "statusBubbleShowing",
+          "warnWhileWorking"
+        ],
+        "state": [
+          "petPos",
+          "petEdge",
+          "snapCount",
+          "lastSnap",
+          "sayUntil",
+          "sayTimer",
+          "saySeq",
+          "pendingStatus",
+          "statusSeq",
+          "statusShownText",
+          "statusShownWarn",
+          "lastStatusBody",
+          "pendingStatusHold",
+          "bubbleHideTimer",
+          "statusHoldMs",
+          "workWarnUntil",
+          "workWarnLine",
+          "workWarnTimer",
+          "workWarnResumeHold",
+          "bubbleReady",
+          "bubbleVisible",
+          "bubbleBoxReport",
+          "petPosWait"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignPetEdge",
+          "assignSnapCount",
+          "assignLastSnap",
+          "assignBubbleReady",
+          "assignBubbleVisible",
+          "assignSaySeq",
+          "assignSayUntil",
+          "assignPetPos",
+          "assignPendingStatus",
+          "assignPendingStatusHold",
+          "assignBubbleBoxReport"
+        ]
+      },
+      {
+        "owner": "appearance",
+        "path": "src/runtime/appearance.mjs",
+        "functions": [
+          "postBubbleTheme",
+          "applyPetPalette",
+          "setRetryPalette"
+        ],
+        "state": [
+          "retryPaletteOn",
+          "PALETTE_NAMES",
+          "PALETTE_BODIES",
+          "TEXT_COLORS",
+          "textColorOf",
+          "bubblePaletteOf"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "line-pool",
+        "path": "src/runtime/line-pool.mjs",
+        "functions": [
+          "hourCategory",
+          "shuffledIndices",
+          "pickFromPool",
+          "lineProgressFor",
+          "tapPool",
+          "pickFor",
+          "randomLine"
+        ],
+        "state": [
+          "lineDefaultsFor",
+          "lineBags"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "behavior",
+        "path": "src/runtime/behavior.mjs",
+        "functions": [
+          "touch",
+          "queueSleepSchedule",
+          "cancelSleepSchedule",
+          "scheduleSleep",
+          "trySleep",
+          "sayFromPool",
+          "sayFling",
+          "sayBootLine",
+          "setSleeping",
+          "wakeForTool",
+          "syncWhisper",
+          "startWorkingLoop",
+          "stopWorkingLoop",
+          "startIdleLoop",
+          "stopIdleLoop",
+          "queueTapBubbles",
+          "flushTapBubbles",
+          "cancelTapBubbles"
+        ],
+        "state": [
+          "WORK_WARNING_MS",
+          "TYPE_MS_PER_CHAR",
+          "TAP_MERGE_MS",
+          "GREET_COOLDOWN_MS",
+          "IDLE_MINUTES",
+          "WHISPER_SECONDS_DEFAULT",
+          "CASUAL_LINE_CATEGORIES",
+          "lastActivity",
+          "tapBatchCount",
+          "tapBatchTimer",
+          "workingTimer",
+          "idleTimer",
+          "sleepTimer",
+          "sleepSeq",
+          "sleepQueueAt",
+          "whisperTimer",
+          "lastIdleAt",
+          "sleeping",
+          "lastGreetAt",
+          "lastWhisperAt",
+          "lastFlingAt",
+          "lastBootSayAt"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignSleepTimer",
+          "assignWhisperTimer",
+          "assignSleeping",
+          "assignLastBootSayAt",
+          "assignLastGreetAt"
+        ]
+      },
+      {
+        "owner": "timer",
+        "path": "src/runtime/timer.mjs",
+        "functions": [
+          "queueOperation",
+          "snapshot",
+          "persistTimer",
+          "restoreTimer",
+          "timerText",
+          "clearTimerBubbleTick",
+          "hideTimerBubble",
+          "paintTimerBubble",
+          "syncTimerBubble",
+          "clearToolTimer",
+          "completeTimer",
+          "onToolTimerDone",
+          "presentTimerDone",
+          "setTimerAlert",
+          "clearTimerAlertInternal",
+          "setTaskAlert",
+          "clearTaskAlert",
+          "armToolTimer",
+          "pauseToolTimerInternal",
+          "resumeToolTimerInternal",
+          "startToolTimerInternal",
+          "pauseToolTimer",
+          "resumeToolTimer",
+          "startToolTimer",
+          "clearTimerAlert",
+          "cancelTimer",
+          "extendTimer"
+        ],
+        "state": [
+          "toolTimer",
+          "toolTimerMinutes",
+          "toolTimerEndsAt",
+          "toolTimerPaused",
+          "toolTimerRemainingMs",
+          "timerBubbleTimer",
+          "timerBubbleShowing",
+          "alertPending",
+          "timerAlertActive",
+          "taskAlertActive",
+          "taskAlertKind"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignToolTimerRemainingMs",
+          "assignToolTimerEndsAt",
+          "assignToolTimer"
+        ]
+      },
+      {
+        "owner": "chat",
+        "path": "src/runtime/chat.mjs",
+        "functions": [
+          "runSnapshot",
+          "postToolState",
+          "pushToolState",
+          "openChat",
+          "avoidPetArea",
+          "closeChat"
+        ],
+        "state": [
+          "chatVisible"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignChatVisible"
+        ]
+      },
+      {
+        "owner": "position",
+        "path": "src/runtime/position.mjs",
+        "functions": [
+          "petVisualRect",
+          "setPetEdge",
+          "updateVisualRect"
+        ],
+        "state": [
+          "EDGE_KEYS",
+          "visualRect",
+          "visualEdge"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "lifecycle-handlers",
+        "path": "src/runtime/lifecycle-handlers.mjs",
+        "functions": [],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": true,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "run-handlers",
+        "path": "src/runtime/run-handlers.mjs",
+        "functions": [],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": true,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "backup-handlers",
+        "path": "src/runtime/backup-handlers.mjs",
+        "functions": [],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": true,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "overlay-messages",
+        "path": "src/runtime/overlay-messages.mjs",
+        "functions": [],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": true,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "config-handlers",
+        "path": "src/runtime/config-handlers.mjs",
+        "functions": [],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": true,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "tool-handlers",
+        "path": "src/runtime/tool-handlers.mjs",
+        "functions": [],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": true,
+        "hasMount": false,
+        "setters": []
+      }
+    ]
+  },
+  {
+    "label": "config2",
+    "base": "pages/modules/config2",
+    "modules": [
+      {
+        "owner": "bridge",
+        "path": "pages/modules/config2/bridge.mjs",
+        "functions": [
+          "versionTag",
+          "applyPageVersion",
+          "showBuildStatus",
+          "debugLog"
+        ],
+        "state": [
+          "api",
+          "PAGE_VERSION",
+          "headerNode",
+          "el"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      },
+      {
+        "owner": "theme",
+        "path": "pages/modules/config2/theme.mjs",
+        "functions": [
+          "currentTheme",
+          "applyTheme",
+          "readStoredTheme",
+          "lockPageScroll",
+          "unlockPageScroll",
+          "revealTheme"
+        ],
+        "state": [
+          "THEME_KEY",
+          "themeRoot",
+          "themeToggle",
+          "themeSwitching",
+          "scrollLocked",
+          "blockScroll"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      },
+      {
+        "owner": "form",
+        "path": "pages/modules/config2/form.mjs",
+        "functions": [
+          "syncRangeLabel",
+          "renderSwatches",
+          "renderPalettes",
+          "renderBodies",
+          "applyBodyVisibility",
+          "syncDependencies",
+          "readForm",
+          "fill"
+        ],
+        "state": [
+          "currentSettings",
+          "PALETTES",
+          "BODIES",
+          "TEXT_COLORS",
+          "currentPalette",
+          "currentAlertPalette",
+          "currentBubbleColor",
+          "currentBubbleAlert",
+          "currentTextColor",
+          "currentBody",
+          "lastSizePct",
+          "SIZE_BASE",
+          "BUBBLE_BASE",
+          "SLEEP_STEPS",
+          "RANGE_LABELS"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": [
+          "assignCurrentBody",
+          "assignCurrentPalette",
+          "assignCurrentAlertPalette",
+          "assignCurrentBubbleColor",
+          "assignCurrentBubbleAlert",
+          "assignCurrentTextColor"
+        ]
+      },
+      {
+        "owner": "lines",
+        "path": "pages/modules/config2/lines.mjs",
+        "functions": [
+          "lineValues",
+          "updateLineTitle",
+          "resizeLineEditor",
+          "buildLineRow",
+          "buildLineStyle",
+          "renderLineList",
+          "fillLineList",
+          "createLineGroup",
+          "buildLineSets",
+          "updateToolTitle",
+          "resetToolLabels",
+          "buildToolLabels",
+          "resetAllLineSets",
+          "sameLineSets",
+          "sameToolLabels",
+          "collectToolLabels",
+          "collectLineSets",
+          "collectLineStyles",
+          "matchesLineRow",
+          "applyLinesFilter",
+          "syncLinesClear"
+        ],
+        "state": [
+          "LINE_GROUPS",
+          "SINGLE_LINE_KEYS",
+          "LINE_CATEGORIES",
+          "lineDefaults",
+          "toolDefaults",
+          "toolItems",
+          "lineGroupOpen",
+          "LINE_LABELS",
+          "STATE_COLORS",
+          "TEXT_TO_STATE",
+          "STATE_DEFAULT",
+          "currentLineStyles",
+          "currentLineProgress",
+          "linesSearchOpen",
+          "linesSearchInput",
+          "linesClear"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": [
+          "assignCurrentLineStyles",
+          "assignLineDefaults",
+          "assignToolDefaults",
+          "assignToolItems",
+          "assignCurrentLineProgress"
+        ]
+      },
+      {
+        "owner": "feedback",
+        "path": "pages/modules/config2/feedback.mjs",
+        "functions": [
+          "hideFlash",
+          "placeFlash",
+          "flash",
+          "markChanged",
+          "showSizeNote"
+        ],
+        "state": [
+          "lastChangedEl",
+          "flashTimer",
+          "sizeNoteTimer"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      },
+      {
+        "owner": "persistence",
+        "path": "pages/modules/config2/persistence.mjs",
+        "functions": [
+          "switchBody",
+          "setSaveStatus",
+          "save",
+          "lockFormControls",
+          "runFormOperation",
+          "scheduleSave"
+        ],
+        "state": [
+          "saveTimer",
+          "savePromise",
+          "savedForm",
+          "formOperation",
+          "lockedControls"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": [
+          "assignSavedForm"
+        ]
+      },
+      {
+        "owner": "diagnostics",
+        "path": "pages/modules/config2/diagnostics.mjs",
+        "functions": [
+          "renderPos",
+          "renderDiag",
+          "renderBubblePos",
+          "formatClock",
+          "summarizeEvent",
+          "renderTimeline",
+          "showConfigError"
+        ],
+        "state": [
+          "EDGE_LABELS",
+          "OVERLAY_ERROR_HINTS",
+          "READ_ERROR_HINTS"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "reset",
+        "path": "pages/modules/config2/reset.mjs",
+        "functions": [
+          "resetGroup",
+          "confirmDanger",
+          "disarmReset"
+        ],
+        "state": [
+          "GROUP_DEFAULTS",
+          "resetArmed",
+          "resetTimer"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      },
+      {
+        "owner": "search",
+        "path": "pages/modules/config2/search.mjs",
+        "functions": [
+          "searchEntries",
+          "focusEntry",
+          "renderSearch",
+          "renderSearchInner",
+          "syncSearchValue",
+          "setSearchOpen"
+        ],
+        "state": [
+          "searchToggle",
+          "searchBar",
+          "searchClear",
+          "settingsSearchInput",
+          "lastRenderedQuery",
+          "searchPoll",
+          "onSearchInput"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      },
+      {
+        "owner": "boot",
+        "path": "pages/modules/config2/boot.mjs",
+        "functions": [
+          "refreshProgress"
+        ],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      }
+    ]
+  },
+  {
+    "label": "pet",
+    "base": "pages/modules/pet",
+    "modules": [
+      {
+        "owner": "position",
+        "path": "pages/modules/pet/position.mjs",
+        "functions": [
+          "syncScale",
+          "reportMetrics",
+          "syncFromSelf",
+          "setHostSize",
+          "syncLayout",
+          "syncDragRegion",
+          "onTap",
+          "reportSelfThen",
+          "readSavedPos",
+          "savePos",
+          "moveTo",
+          "initPosition",
+          "currentOrientation",
+          "repositionOnEdge",
+          "watchScreen",
+          "detectEdge",
+          "reportPosition",
+          "reportBubbleAnchor"
+        ],
+        "state": [
+          "BASE",
+          "WIN_BASE",
+          "hostSize",
+          "hostFromResize",
+          "hostSelf",
+          "settingsSize",
+          "lastMetrics",
+          "screenWatchTimer",
+          "lastScreenKey",
+          "POS_KEY",
+          "lastBubbleAnchor"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignScreenWatchTimer"
+        ]
+      },
+      {
+        "owner": "bridge",
+        "path": "pages/modules/pet/bridge.mjs",
+        "functions": [
+          "post",
+          "addRootClassList"
+        ],
+        "state": [
+          "VERSION",
+          "wrap",
+          "root",
+          "art",
+          "overlayApi",
+          "clickCount",
+          "disposed"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignClickCount",
+          "assignDisposed"
+        ]
+      },
+      {
+        "owner": "appearance",
+        "path": "pages/modules/pet/appearance.mjs",
+        "functions": [
+          "mixWhite",
+          "applyPalette",
+          "applyBody",
+          "setThinking",
+          "glowVisuals",
+          "toggleFlag",
+          "paimonArtSrc",
+          "applyPaimonArt",
+          "applySettings",
+          "doBlink",
+          "scheduleBlink",
+          "resetBlink",
+          "scheduleLook",
+          "applyBob"
+        ],
+        "state": [
+          "bobPx",
+          "PALETTES",
+          "state",
+          "blinkTimer",
+          "blinkOffTimer",
+          "lookTimer",
+          "alertTimer"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignAlertTimer"
+        ]
+      },
+      {
+        "owner": "idle",
+        "path": "pages/modules/pet/idle.mjs",
+        "functions": [
+          "atSideEdge",
+          "clearLowPower",
+          "scheduleLowPower",
+          "clearHide",
+          "scheduleHide",
+          "syncIdlePose"
+        ],
+        "state": [
+          "hideTimer",
+          "lowPowerTimer",
+          "HIDE_DELAY",
+          "LOW_POWER_DELAY"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "gestures",
+        "path": "pages/modules/pet/gestures.mjs",
+        "functions": [
+          "screenSize",
+          "edgeWithin",
+          "stopFling",
+          "reportAt",
+          "applyEdge",
+          "settleDrag",
+          "startFling",
+          "dragPoint",
+          "selfPos",
+          "positionLocked",
+          "captureLockAnchor",
+          "pinToAnchor",
+          "startLockPin",
+          "stopLockPin",
+          "pushSample",
+          "stopDragPoll",
+          "startDragPoll",
+          "releaseVelocity",
+          "finishDrag",
+          "endDrag"
+        ],
+        "state": [
+          "flingTimer",
+          "dragPoll",
+          "posSamples",
+          "dragPath",
+          "lockAnchor",
+          "lockPinTimer",
+          "lockPinBusy",
+          "lockMoves"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignLockAnchor",
+          "assignLockMoves",
+          "assignPosSamples",
+          "assignDragPath"
+        ]
+      },
+      {
+        "owner": "messages",
+        "path": "pages/modules/pet/messages.mjs",
+        "functions": [
+          "applySleep",
+          "handleMessage"
+        ],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "boot",
+        "path": "pages/modules/pet/boot.mjs",
+        "functions": [],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      }
+    ]
+  },
+  {
+    "label": "chat",
+    "base": "pages/modules/chat",
+    "modules": [
+      {
+        "owner": "views",
+        "path": "pages/modules/chat/views.mjs",
+        "functions": [
+          "setView",
+          "setStatus",
+          "formatElapsed",
+          "phaseText",
+          "renderRun",
+          "isOn",
+          "togglePatch",
+          "patchSettings",
+          "renderSwitches",
+          "renderBodies",
+          "renderAppearance",
+          "renderPetButton",
+          "renderFooter",
+          "renderPos",
+          "bodyName",
+          "renderMore",
+          "disarmReset",
+          "armReset",
+          "renderAll",
+          "bindSlider"
+        ],
+        "state": [
+          "BODIES",
+          "EDGE_LABELS",
+          "bodyList",
+          "bodyTile",
+          "petBtn",
+          "moreHeadline",
+          "moreLockMeta",
+          "moreResetTitle",
+          "settings",
+          "run",
+          "version",
+          "petPos",
+          "petEdge",
+          "snapCount",
+          "petVisible",
+          "currentBody",
+          "resetArmed",
+          "resetTimer",
+          "currentView",
+          "chatVisible",
+          "statusTimer"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": [
+          "assignSettings",
+          "assignRun",
+          "assignVersion",
+          "assignCurrentBody",
+          "assignPetVisible",
+          "assignPetPos",
+          "assignPetEdge",
+          "assignSnapCount",
+          "assignChatVisible"
+        ]
+      },
+      {
+        "owner": "bridge",
+        "path": "pages/modules/chat/bridge.mjs",
+        "functions": [
+          "post",
+          "addStatusClassList"
+        ],
+        "state": [
+          "el",
+          "dragbar",
+          "status",
+          "overlayApi"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "timer",
+        "path": "pages/modules/chat/timer.mjs",
+        "functions": [
+          "formatClock",
+          "setTimerMode",
+          "renderPauseButton",
+          "timerLeft",
+          "renderRing",
+          "tick",
+          "stopTick",
+          "syncTick",
+          "disarmFinish"
+        ],
+        "state": [
+          "clock",
+          "timerPicker",
+          "timerRun",
+          "ringProgress",
+          "ringTime",
+          "ringLabel",
+          "pauseBtn",
+          "timerSeconds",
+          "timerEnd",
+          "timerRunning",
+          "timerPaused",
+          "timerPausedMs",
+          "timerTotalMs",
+          "tickTimer"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": [
+          "assignTimerSeconds",
+          "assignTimerRunning",
+          "assignTimerTotalMs",
+          "assignTimerPaused",
+          "assignTimerPausedMs",
+          "assignTimerEnd"
+        ]
+      },
+      {
+        "owner": "wheels",
+        "path": "pages/modules/chat/wheels.mjs",
+        "functions": [
+          "wheelRow",
+          "wheelKey",
+          "applyWheel",
+          "restoreWheels",
+          "wheelValue",
+          "syncTimerFromWheels",
+          "markWheel",
+          "buildWheel",
+          "setWheel"
+        ],
+        "state": [
+          "wheelHour",
+          "wheelMinute",
+          "wheelSecond",
+          "wheelSelection",
+          "wheelRestoring",
+          "wheelTouched"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      },
+      {
+        "owner": "window",
+        "path": "pages/modules/chat/window.mjs",
+        "functions": [
+          "syncDragRegion"
+        ],
+        "state": [
+          "handle",
+          "dragState",
+          "lastResize"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      },
+      {
+        "owner": "messages",
+        "path": "pages/modules/chat/messages.mjs",
+        "functions": [
+          "applyState",
+          "handleMessage"
+        ],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      },
+      {
+        "owner": "boot",
+        "path": "pages/modules/chat/boot.mjs",
+        "functions": [],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      }
+    ]
+  },
+  {
+    "label": "bubble",
+    "base": "pages/modules/bubble",
+    "modules": [
+      {
+        "owner": "window",
+        "path": "pages/modules/bubble/window.mjs",
+        "functions": [
+          "syncScale",
+          "show",
+          "waitForWindowSize",
+          "settleWindow",
+          "hide",
+          "applyTheme",
+          "updateAnchor"
+        ],
+        "state": [
+          "BASE_WIDTH",
+          "TAIL_GAP",
+          "DEFAULT_FONT",
+          "DEFAULT_SIZE_PCT",
+          "GLASS_ALPHA_DEFAULT",
+          "GLASS_ALPHA_MIN",
+          "GLASS_ALPHA_MAX",
+          "hideTimer",
+          "wrapHeight",
+          "showCount",
+          "hideCount",
+          "targetW",
+          "layoutLockUntil",
+          "lastLayout",
+          "showSeq"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignHideTimer"
+        ]
+      },
+      {
+        "owner": "text",
+        "path": "pages/modules/bubble/text.mjs",
+        "functions": [
+          "renderSayText",
+          "renderStatusCard",
+          "ensureCaret",
+          "stopTyping",
+          "scheduleHide",
+          "finishTyping",
+          "startTyping"
+        ],
+        "state": [
+          "TYPE_MS",
+          "approvalLine",
+          "waitingLine",
+          "stateStyle",
+          "STATE_COLOR_MAP",
+          "typingTimer",
+          "caretTimer",
+          "caretEl",
+          "typingText",
+          "typingChars",
+          "typingIndex",
+          "typingHoldMs"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignApprovalLine",
+          "assignWaitingLine",
+          "assignStateStyle"
+        ]
+      },
+      {
+        "owner": "bridge",
+        "path": "pages/modules/bubble/bridge.mjs",
+        "functions": [
+          "post",
+          "addSayClassList"
+        ],
+        "state": [
+          "wrap",
+          "root",
+          "say",
+          "sayText",
+          "sayWarn",
+          "overlayApi",
+          "disposed"
+        ],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": [
+          "assignDisposed"
+        ]
+      },
+      {
+        "owner": "messages",
+        "path": "pages/modules/bubble/messages.mjs",
+        "functions": [
+          "handleMessage"
+        ],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": false,
+        "setters": []
+      },
+      {
+        "owner": "boot",
+        "path": "pages/modules/bubble/boot.mjs",
+        "functions": [],
+        "state": [],
+        "initializers": [
+          "initializeState"
+        ],
+        "handlers": false,
+        "hasMount": true,
+        "setters": []
+      }
+    ]
+  }
+]

@@ -209,7 +209,22 @@ export async function move(surface, dx, dy) {
   }
 }
 
-export async function recreate(settings) {
+let recreateQueue = Promise.resolve();
+let lastRecreate = null;
+
+export function recreate(settings) {
+  const key = JSON.stringify(settings);
+  if (lastRecreate !== null && lastRecreate.key === key) return lastRecreate.promise;
+  const request = { key, promise: null };
+  request.promise = recreateQueue.then(() => recreateOnce(settings)).finally(() => {
+    if (lastRecreate === request) lastRecreate = null;
+  });
+  recreateQueue = request.promise.catch(() => {});
+  lastRecreate = request;
+  return request.promise;
+}
+
+async function recreateOnce(settings) {
   await close('pet');
   await new Promise((resolve) => setTimeout(resolve, 300));
   let result = await ensure(settings);

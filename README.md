@@ -37,7 +37,14 @@ AiCode 的悬浮桌宠插件「米游桌宠」：Fairy 与派蒙双本体，会�
 - `src/`：进程逻辑（消息、状态、台词、设置）
 - `pages/`：浮层页面（桌宠、气泡、面板、配置页）
 - `schemas/`：AI 工具参数
-- 构建：`node build.mjs`，产物为 `dist/main.js`
+- `src/runtime/`：按职责拆分的后台模块；`src/main.mjs` 只组装与注册。
+- `pages/modules/`：页面源码；`pages/styles/`：页面样式；`pages/*.js`：构建产物，不直接编辑。
+- 模块归属和维护约束见 `AGENTS.md`，新增/调整/修复先确定归属再改动。
+- 构建：`node build.mjs`，生成 `dist/main.js` 与四个 `pages/*.js`；可用 `MIYOU_BUILD_OUT` 输出到隔离目录。
+- 一键验证：`npm test` 或 `node tests/run-all.mjs`，在临时目录构建宿主接口桩和页面，运行项目内全部回归，不控制真实桌宠；依赖 esbuild 与打包检查用的 Python 3 标准库。
+- 实际布局检查：`node tests/create-layout-fixture.mjs <隔离输出目录>`，将输出目录的 `pages/` 通过本机HTTP服务打开 `layout-check.html`；页面自动跑12种组合，结果在 `window.__layoutResults` 与页面报告。此浏览器检查独立于纯Node测试，未运行时不可声称布局已验证。
+- 每次构建按源码与样式生成12位构建编号，配置页显示页面/后台编号并在回到前台时核对；提示不代替真实窗口检查，不自动重载。
+- 倒计时状态独立保存在 `data://timer-state.json`，后台重载继续计时、暂停保持、已到点补提醒；主动停用插件取消计时。进程未运行时不能即时发出提醒，只会下次启动补发。
 - 需要 Node.js 18+，依赖 `esbuild` 与 `@jieapi/plugin-sdk`
 
 ## 发布
@@ -45,7 +52,7 @@ AiCode 的悬浮桌宠插件「米游桌宠」：Fairy 与派蒙双本体，会�
 1. 在 `CHANGELOG.md` 写下本版本条目（rc 用 `x.y.z-rc.N`，正式版并入对应 rc 的条目）
 2. 修改 `plugin.json` 的 `version`
 3. 执行 `node build.mjs`
-4. 打包：`zip -r aicode-miyou-pet_<版本>.zip plugin.json dist pages schemas icons`
+4. 自动打包：`node package-plugin.mjs /root/releases/miyou-pet`。脚本隔离构建、沿清单/页面引用收集文件，检查动态立绘、样式、文件大小与ZIP完整性；排除源码/测试/旧页面，已有同名包拒绝覆盖。只生成本地包，不上传。
 5. 正式版发布前先把合并后的更新日志交用户确认；rc 只发 prerelease，不进商店索引
 6. 在 GitHub Release 上传资产，资产名必须为 `{id}_{version}.zip`；Release 正文需附下面的免责声明（与配置页底部一致）
 7. 正式版更新商店索引的 `version` 与描述

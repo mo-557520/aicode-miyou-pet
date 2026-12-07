@@ -1,0 +1,81 @@
+.say {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.status-mode {
+  display: table;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto 7px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(110, 125, 165, 0.08);
+  text-align: center;
+  font-size: 0.92em;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.status-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 8px;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.status-metrics > span {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.status-current {
+  display: block;
+  margin-top: 7px;
+  font-weight: 650;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.status-history {
+  display: block;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(110, 125, 165, 0.18);
+  font-size: 0.92em;
+  opacity: 0.85;
+}
+
+.status-history-label {
+  display: block;
+  font-size: 0.92em;
+  margin-bottom: 3px;
+}
+
+.status-history-item {
+  display: block;
+  white-space: pre-wrap;
+  margin-top: 3px;
+  line-height: 1.5;
+}
+
+.status-current.say-approval {
+  color: #2e9e5b;
+}
+
+.status-current.say-error {
+  color: #e02b3c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .say {
+    transition: none;
+    transform: none;
+  }
+  .say-caret {
+    display: none;
+  }
+}

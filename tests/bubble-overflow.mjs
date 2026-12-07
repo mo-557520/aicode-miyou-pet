@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {createModule} from '../pages/modules/bubble/window.mjs';
+const tail={style:{display:''}};
+const classes=new Set(['tail-bottom','on']);
+const say={style:{setProperty(){}},classList:{contains:n=>classes.has(n),remove:n=>classes.delete(n),toggle(n,on){on?classes.add(n):classes.delete(n);}},querySelector:()=>tail,offsetHeight:40,clientHeight:38,get scrollHeight(){return tail.style.display==='none'?contentHeight:46;}};
+let contentHeight=38;
+const modules={bridge:{state:{say,wrap:{style:{}},sayWarn:null,overlayApi:null},post(){},addSayClassList(){}},text:{state:{TYPE_MS:45},stopTyping(){},assignApprovalLine(){},assignWaitingLine(){},assignStateStyle(){},renderSayText(){},scheduleHide(){}}};
+globalThis.window={screen:{height:800},matchMedia:()=>({matches:true})};
+globalThis.document={body:{classList:{toggle(){}}},documentElement:{clientWidth:156,clientHeight:48}};
+const layout=createModule(modules);modules.window=layout;layout.initializeState();layout.waitForWindowSize=()=>Promise.resolve();layout.settleWindow=()=>Promise.resolve();
+layout.show({text:'短台词',mode:'state',tail:'left',sizePct:100,holdMs:0});
+assert.equal(say.style.overflowY,'visible');assert.equal(tail.style.display,'');
+contentHeight=100;
+layout.show({text:'长台词',mode:'state',tail:'right',sizePct:100,holdMs:0});
+assert.equal(say.style.overflowY,'auto');assert.equal(tail.style.display,'');
+console.log('PASS bubble overflow: tail excluded from text measurement, real text overflow retained');

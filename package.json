@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "description": "Build tooling for the mo-557.aicode-miyou-pet AiCode plugin",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "test": "node tests/run-all.mjs",
+    "package": "node package-plugin.mjs"
   },
   "devDependencies": {
     "@jieapi/plugin-sdk": "^0.1.0",

@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createModule as createForm } from '../pages/modules/config2/form.mjs';
+import { createModule as createReset } from '../pages/modules/config2/reset.mjs';
+const html=fs.readFileSync(new URL('../pages/config2.html',import.meta.url),'utf8');
+const layout=fs.readFileSync(new URL('../pages/styles/config2-layout.css',import.meta.url),'utf8');
+assert.match(layout,/\.group \.row\.row-colors\s*\{display:block;/);
+assert.match(layout,/grid-auto-rows:max-content/);
+assert.match(layout,/\.palettes button\s*\{height:auto;min-height:0;align-self:start;/);
+const oldIds=['en-enabled','vis-policy','bodies','size-pct','art-opacity','palettes','alert-palettes','outline-enabled','bubble-size','bubble-transparency','bubble-font','bubble-bold','bubble-colors','bubble-alert-colors','bubble-text-colors','bubble-outline','bubble-duration','status-bubble','status-lines','working-sec','greet-enabled','bob-px','bob-sec','tilt','blink-sec','blink-jitter','blink-double','cape-enabled','click-speak','fling-enabled','edge-snap','edge-hide','whisper-enabled','whisper-sec','sleep-enabled','sleep-min','task-alert','half-eye','scan','hold-ms','perf-grain','perf-glow','perf-glitch'];
+for(const id of oldIds) assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);
+for(const title of ['桌宠与外观','动作与互动','说话与气泡','AI 状态与提醒','休眠与省电','台词库','帮助与高级设置'])assert.ok(html.includes(title));
+const sections=[...html.matchAll(/<details class="group" data-section="([^"]+)"[^>]*>\s*<summary>([\s\S]*?)<\/summary>/g)];
+assert.equal(sections.length,7);
+for(const [,name,summary] of sections){
+  assert.equal((summary.match(/class="group-icon"/g)||[]).length,1,name);
+  assert.match(summary,/<svg viewBox="0 0 24 24"/);
+  assert.match(summary,/aria-hidden="true"/);
+}
+assert.match(html,/class="danger-zone"[\s\S]*id="btn-reset"/);
+const controls=new Map();const node=()=>({value:'0',checked:false,disabled:false,textContent:'',classList:{toggle(){}},closest(){return this;}});
+for(const id of [...oldIds,'editing-body'])controls.set(id,node());
+const badges=[node()];globalThis.document={querySelectorAll:()=>badges};
+const modules={bridge:{state:{el:id=>controls.get(id)||node()}},persistence:{state:{formOperation:false},save:()=>{}},lines:{collectLineSets:()=>({}),collectLineStyles:()=>({}),collectToolLabels:()=>({})}};
+modules.form=createForm(modules);modules.form.initializeState();
+controls.get('bubble-transparency').value='85';assert.equal(modules.form.readForm().bubble.transparency,15);
+modules.form.syncDependencies();assert.equal(controls.get('whisper-sec').disabled,true);assert.equal(controls.get('sleep-min').disabled,true);assert.equal(controls.get('status-lines').disabled,true);
+controls.get('whisper-enabled').checked=true;modules.form.syncDependencies();assert.equal(controls.get('whisper-sec').disabled,false);
+modules.form.assignCurrentBody('paimon');modules.form.syncDependencies();assert.equal(controls.get('editing-body').textContent,'正在编辑：派蒙');assert.equal(badges[0].textContent,'派蒙 独立');
+modules.form.renderPalettes=()=>{};modules.form.syncRangeLabel=()=>{};
+modules.reset=createReset(modules);modules.reset.initializeState();controls.get('sleep-min').value='2';modules.reset.resetGroup('speech');assert.equal(controls.get('bubble-transparency').value,'70');assert.equal(controls.get('sleep-min').value,'2');modules.reset.resetGroup('sleep');assert.equal(controls.get('sleep-min').value,'6');
+console.log('PASS config UI: all controls retained, seven sections, opacity conversion, dependencies, body scope and reset boundaries');

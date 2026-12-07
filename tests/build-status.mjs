@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createModule} from '../pages/modules/config2/bridge.mjs';
+const diagnostic={textContent:'',dataset:{}};
+const notice={textContent:'',hidden:true};
+const bridge=createModule({});bridge.state.el=id=>id==='build-status'?diagnostic:id==='build-notice'?notice:null;
+bridge.showBuildStatus({buildId:'different'});
+assert.equal(diagnostic.dataset.mismatch,'true');assert.match(diagnostic.textContent,/页面 unknown · 后台 different · 未同步/);
+assert.equal(notice.hidden,false);assert.match(notice.textContent,/关闭设置页后重新打开/);assert.ok(!notice.textContent.includes('different'));
+bridge.showBuildStatus({buildId:'unknown'});
+assert.equal(diagnostic.dataset.mismatch,'false');assert.match(diagnostic.textContent,/已同步/);assert.equal(notice.hidden,true);assert.equal(notice.textContent,'');
+const html=fs.readFileSync(new URL('../pages/config2.html',import.meta.url),'utf8');
+assert.match(html,/<dl class="diag">\s*<dt>构建信息<\/dt>\s*<dd id="build-status">/);
+assert.match(html,/<p class="hint" id="build-notice" role="status" hidden>/);
+console.log('PASS build status: identifiers in diagnostics; top notice only on mismatch, cleared after synchronization');
